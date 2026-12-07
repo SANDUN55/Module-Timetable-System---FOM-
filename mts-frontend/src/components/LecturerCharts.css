@@ -1,0 +1,84 @@
+.lecturer-charts-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+.lecturer-hours-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-column: span 2; gap: 18px; min-width: 0; margin: 0; }
+.lecturer-chart-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid #e8e0e7; border-radius: 17px; background: #fff; box-shadow: 0 3px 12px #36204705; }
+.lecturer-chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 20px 20px 12px; }
+.lecturer-chart-heading > div { min-width: 0; }
+.lecturer-chart-eyebrow { display: flex; align-items: center; gap: 6px; color: #98677e; font-size: 8px; font-weight: 650; line-height: 1.5; letter-spacing: .08em; }
+.lecturer-chart-eyebrow svg { width: 12px; height: 12px; flex-shrink: 0; }
+.lecturer-chart-heading h2 { margin: 8px 0 0; color: #45303e; font-size: 16px; font-weight: 650; line-height: 1.4; letter-spacing: -.025em; }
+.lecturer-chart-heading p { margin: 5px 0 0; color: #8b7586; font-size: 10px; line-height: 1.6; }
+.lecturer-delivery-body { display: flex; align-items: center; justify-content: center; gap: 14px; flex: 1; padding: 12px 20px 24px; }
+.lecturer-delivery-ring { position: relative; width: 116px; flex: 0 0 116px; }
+.lecturer-delivery-ring > svg { display: block; width: 100%; height: auto; }
+.lecturer-delivery-total { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; pointer-events: none; }
+.lecturer-delivery-total strong { color: #6e1831; font-size: 27px; font-weight: 650; line-height: 1.1; letter-spacing: -.05em; }
+.lecturer-delivery-total > span { color: #9c7a8e; font-size: 9px; }
+.lecturer-delivery-legend { display: grid; gap: 15px; flex: 1; min-width: 0; max-width: 190px; margin: 0; }
+.lecturer-delivery-legend > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lecturer-delivery-legend dt { display: flex; align-items: center; gap: 7px; color: #897282; font-size: 10px; line-height: 1.5; }
+.lecturer-delivery-legend dd { flex-shrink: 0; margin: 0; color: #503449; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.lecturer-delivery-legend i, .lecturer-chart-footer i { display: inline-block; width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; }
+.lecturer-delivery-legend [data-tone="confirmed"] { background: #7a0019; }
+.lecturer-delivery-legend [data-tone="pending"] { background: #d3a254; }
+.lecturer-delivery-legend [data-tone="not-held"] { background: #c493a7; }
+.lecturer-chart-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 45px; margin-top: auto; padding: 11px 20px; border-top: 1px solid #f1e8ed; background: #fdfafd; color: #998092; font-size: 10px; line-height: 1.5; }
+.lecturer-chart-footer > span { display: inline-flex; align-items: center; gap: 5px; }
+.lecturer-chart-footer strong { color: #6d4a60; font-weight: 650; }
+.lecturer-chart-footer a, .lecturer-chart-message a { color: #8a3657; font-weight: 600; }
+.lecturer-chart-footer a > span { margin-left: 5px; }
+.lecturer-chart-footer .lecturer-upcoming-dot { background: #618ca0; }
+.lecturer-chart-footer .lecturer-today-dot { background: #7a0019; }
+.lecturer-month-chart { display: grid; grid-template-columns: 29px minmax(0, 1fr); gap: 8px; height: 183px; padding: 21px 20px 14px; }
+.lecturer-chart-scale { display: flex; flex-direction: column; justify-content: space-between; height: 120px; color: #a38c9d; font-size: 8px; line-height: 1; }
+.lecturer-month-plot { position: relative; display: flex; justify-content: space-around; gap: 15px; min-width: 0; }
+.lecturer-plot-grid { position: absolute; top: 0; right: 0; bottom: 27px; left: 0; border-top: 1px dashed #ece4eb; border-bottom: 1px solid #ece4eb; pointer-events: none; }
+.lecturer-plot-grid::after { position: absolute; top: 50%; right: 0; left: 0; content: ''; border-top: 1px dashed #f0e9ef; }
+.lecturer-month-column { z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 11px; width: 100%; min-width: 0; }
+.lecturer-month-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 120px; }
+.lecturer-month-bar { position: relative; display: block; width: min(100%, 36px); border-radius: 6px 6px 0 0; background: linear-gradient(#a2bfd0, #729caf); }
+.lecturer-month-column:nth-of-type(2) .lecturer-month-bar { background: linear-gradient(#86b8a9, #548e7e); }
+.lecturer-month-column[data-current="true"] .lecturer-month-bar { background: linear-gradient(#ad5873, #7a0019); }
+.lecturer-month-bar > span { position: absolute; right: 50%; bottom: calc(100% + 7px); color: #876d7f; font-size: 9px; font-weight: 600; white-space: nowrap; transform: translateX(50%); }
+.lecturer-month-column[data-current="true"] .lecturer-month-bar > span { color: #7a0019; }
+.lecturer-month-label { color: #998291; font-size: 9px; line-height: 16px; }
+.lecturer-month-column[data-current="true"] .lecturer-month-label { color: #7a0019; font-weight: 650; }
+.lecturer-week-total { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; padding: 6px 8px; border: 1px solid #eee1e9; border-radius: 10px; background: #fbf3f7; }
+.lecturer-week-total strong { color: #8b2d50; font-size: 20px; font-weight: 650; line-height: 1.1; }
+.lecturer-week-total > span { color: #aa859b; font-size: 8px; }
+.lecturer-week-plot { position: relative; display: flex; justify-content: space-between; gap: 7px; height: 183px; margin: 0 20px; padding: 21px 0 14px; }
+.lecturer-week-plot > .lecturer-plot-grid { top: 21px; bottom: 50px; }
+.lecturer-week-column { z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.lecturer-week-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 112px; }
+.lecturer-week-bar { position: relative; display: block; width: min(100%, 23px); border-radius: 5px 5px 0 0; background: linear-gradient(#d5bdcc, #b38ba3); }
+.lecturer-week-bar > strong { position: absolute; right: 50%; bottom: calc(100% + 6px); color: #aa8d9f; font-size: 9px; font-weight: 600; line-height: 1; transform: translateX(50%); }
+.lecturer-week-column[data-today="true"] .lecturer-week-bar { background: linear-gradient(#b15b77, #7a0019); }
+.lecturer-week-column[data-today="true"] .lecturer-week-bar > strong { color: #7a0019; }
+.lecturer-week-column time { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #a1879a; font-size: 8px; line-height: 1.2; }
+.lecturer-week-column time small { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; color: #8c7085; font-size: 9px; }
+.lecturer-week-column[data-today="true"] time { color: #7a0019; font-weight: 650; }
+.lecturer-week-column[data-today="true"] time small { background: #7a0019; color: #fff; }
+.lecturer-chart-loading { min-height: 205px; padding: 15px 20px; }
+.lecturer-chart-message { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 13px; flex: 1; min-height: 205px; padding: 20px; color: #8b7586; font-size: 11px; line-height: 1.7; }
+.lecturer-chart-message p { margin: 0; color: #725268; }
+.lecturer-chart-message > span { font-size: 10px; }
+.lecturer-chart-card a:focus-visible { border-radius: 3px; outline: 2px solid #7a0019; outline-offset: 4px; }
+@media (max-width: 1199px) {
+  .lecturer-charts-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lecturer-week-card { grid-column: span 2; }
+}
+@media (max-width: 767px) {
+  .lecturer-charts-row, .lecturer-hours-overview { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .lecturer-hours-overview, .lecturer-week-card { grid-column: auto; }
+  .lecturer-delivery-body { justify-content: space-around; padding-top: 15px; padding-bottom: 25px; }
+  .lecturer-delivery-ring { width: 128px; flex-basis: 128px; }
+  .lecturer-month-track, .lecturer-chart-scale { height: 120px; }
+}
+@media (max-width: 360px) {
+  .lecturer-chart-heading { padding-inline: 16px; }
+  .lecturer-delivery-body { gap: 10px; padding-inline: 16px; }
+  .lecturer-delivery-ring { width: 100px; flex-basis: 100px; }
+  .lecturer-delivery-total strong { font-size: 24px; }
+  .lecturer-delivery-legend dt { gap: 5px; font-size: 9px; }
+  .lecturer-delivery-legend dd { font-size: 11px; }
+  .lecturer-chart-footer { padding-inline: 16px; font-size: 9px; }
+}

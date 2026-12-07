@@ -1,0 +1,136 @@
+.timetable-page { display: flex; flex-direction: column; gap: 10px; }
+.timetable-page-controls { display: flex; align-items: flex-end; flex-wrap: wrap; flex-shrink: 0; gap: 8px 10px; }
+.timetable-module-filter { flex: 1 1 260px; width: 100%; max-width: 440px; min-width: 0; color: #736374; font-size: 11px; font-weight: 600; }
+.timetable-page-controls .shared-select-trigger { min-height: 36px; height: 36px; border-radius: 8px; font-size: 12px; }
+.timetable-page-controls > .ui-control { min-height: 36px; padding: 7px 12px; font-size: 12px; }
+.timetable-class-count { display: inline-flex; align-items: center; align-self: flex-end; gap: 6px; min-height: 36px; margin-left: auto; padding: 6px 11px; border: 1px solid #e8dfe6; border-radius: 9px; background: #fff; color: #806a7b; font-size: 11px; white-space: nowrap; }
+.timetable-class-count i { width: 6px; height: 6px; border-radius: 50%; background: #7a0019; }
+.timetable-class-count strong { color: #634158; font-weight: 650; }
+.timetable-calendar-help { display: flex; justify-content: space-between; flex-wrap: wrap; flex-shrink: 0; gap: 4px 12px; color: #887586; font-size: 10px; line-height: 1.6; }
+.timetable-calendar-error { flex-shrink: 0; margin: 0; color: #b42338; font-size: 12px; }
+.timetable-saving-status { color: #735527; }
+.compact-timetable .fc .fc-event-draggable { cursor: grab; }
+.timetable-drag-preview { cursor: grabbing; box-shadow: 0 6px 18px #35202b33; }
+.compact-timetable .fc .timetable-event-saving { opacity: .72; border-style: dashed; }
+.timetable-empty-notice { flex-shrink: 0; margin: 0; padding: 9px 12px; border: 1px solid #eadfe7; border-radius: 9px; background: #fff; color: #8b7285; font-size: 11px; line-height: 1.6; }
+.timetable-empty-notice strong { color: #715368; font-weight: 600; }
+.compact-timetable .timetable-calendar-card { display: flex; flex-direction: column; flex: none; overflow: hidden; border-radius: 13px; }
+.timetable-calendar-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; flex-shrink: 0; gap: 8px 14px; padding: 9px 12px; border-bottom: 1px solid #eee7ed; }
+.timetable-calendar-navigation { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.timetable-calendar-toolbar .ui-control { min-height: 32px; height: 32px; padding: 5px 10px; border-radius: 7px; font-size: 11px; }
+.timetable-calendar-toolbar .ui-control-icon { width: 30px; padding: 0; }
+.timetable-calendar-title { min-width: 0; margin: 0; overflow: hidden; color: #53394b; font-size: 15px; font-weight: 650; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.timetable-view-options { display: flex; flex-shrink: 0; gap: 3px; padding: 3px; border: 1px solid #e9e0e7; border-radius: 9px; background: #faf7fa; }
+.timetable-view-options .ui-control { border-color: transparent; background: transparent; box-shadow: none; }
+.timetable-view-options .ui-control[aria-pressed="true"] { border-color: #7a0019; background: #7a0019; color: #fff; }
+.compact-timetable .timetable-calendar { min-width: 0; padding: 8px 10px 10px; }
+.compact-timetable .timetable-calendar .fc { font-size: 12px; }
+.compact-timetable .timetable-calendar .fc .fc-col-header-cell-cushion { padding: 7px 3px; font-size: 10px; }
+.compact-timetable .timetable-calendar .fc .fc-daygrid-day-number { padding: 4px 7px; font-size: 11px; }
+.compact-timetable .timetable-calendar .fc .fc-daygrid-day { vertical-align: top; }
+.compact-timetable .timetable-calendar .fc .fc-dayGridMonth-view .fc-daygrid-day-frame { min-height: 150px; }
+.compact-timetable .timetable-calendar .fc .fc-timegrid-slot { height: 16px; }
+.compact-timetable .timetable-calendar .fc .fc-timegrid-slot-label-cushion { font-size: 10px; }
+.compact-timetable .timetable-calendar .fc .fc-daygrid-more-link { font-size: 10px; }
+.compact-timetable .fc .fc-timegrid-more-link { border: 1px solid #e6d9e1; border-radius: 6px; background: #f5eef3; color: #7a0019; font-size: 11px; font-weight: 650; }
+.compact-timetable .fc .fc-timegrid-more-link:hover { background: #eadfe7; }
+.compact-timetable .fc .fc-more-popover { width: 320px; max-width: calc(100vw - 32px); border: 1px solid #e6d9e1; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px #35202b26; }
+.compact-timetable .fc .fc-more-popover .fc-popover-body { min-width: 0; max-height: min(360px, 60vh); overflow-y: auto; padding: 8px; }
+.compact-timetable .fc .fc-more-popover .fc-event { margin-bottom: 6px; }
+.timetable-dragging-class .fc .fc-more-popover { visibility: hidden; pointer-events: none; }
+:is(.compact-timetable, .lab-availability) .fc .fc-timegrid-now-indicator-line { display: none; }
+:is(.compact-timetable, .lab-availability) .fc .fc-timegrid-now-indicator-arrow { width: 8px; height: 8px; left: auto; right: 0; margin-top: 0; border: 0; transform: translateY(-50%); }
+.timetable-now-marker { display: block; width: 8px; height: 8px; border-radius: 50%; background: #397c88; }
+.compact-timetable .fc .timetable-class-event { border-left-color: var(--class-accent, #9b3b51) !important; border-radius: 9px; background-image: linear-gradient(115deg, #ffffffd9, #ffffff99); box-shadow: 0 1px 3px #35202b0a; }
+.compact-timetable .fc .timetable-class-event .fc-event-main { overflow: hidden; }
+.timetable-class-card { height: 100%; width: 100%; min-width: 0; overflow: hidden; padding: 7px 8px; color: #30313d; line-height: 1.4; cursor: pointer; }
+.timetable-class-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 5px; }
+.timetable-class-card-time { color: #675562; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timetable-class-card-module { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #70233c; font-size: 12px; font-weight: 750; letter-spacing: .02em; }
+.timetable-class-card-topic { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 2px; font-size: 12px; font-weight: 600; }
+.timetable-class-card-details { margin-top: 7px; padding-top: 6px; border-top: 1px solid #7262731a; color: #756875; font-size: 10px; }
+.timetable-class-card-activity { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timetable-class-card-venue { display: flex; align-items: flex-start; gap: 4px; margin-top: 3px; }
+.timetable-class-card-venue svg { width: 12px; height: 12px; flex-shrink: 0; margin-top: 1px; }
+.timetable-class-card-venue span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.compact-timetable .fc .fc-timegrid-more-link { display: flex; justify-content: center; align-items: flex-start; padding-top: 7px; border-radius: 8px; background: #f7f3f6; }
+.compact-timetable .fc .fc-timegrid-more-link-inner { font-weight: 700; }
+.compact-timetable .fc .fc-timegrid-event-short .timetable-class-card { padding-block: 2px; }
+.compact-timetable .fc .fc-timegrid-event-short .timetable-class-card-top { margin-bottom: 0; }
+.compact-timetable .fc .timetable-selection-preview { opacity: 1; border: 1px solid #7a0019; background: #f9e9ed; pointer-events: none; }
+.compact-timetable .fc .timetable-selection-preview .fc-event-main { padding: 0; }
+.timetable-selection-time { padding: 4px 5px; color: #7a0019; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; white-space: nowrap; }
+.compact-timetable .fc .fc-list { border-radius: 8px; overflow: hidden; }
+.compact-timetable .fc .fc-list-event { cursor: pointer; }
+.compact-timetable .fc .fc-list-event:focus-visible { outline: 2px solid #7a0019; outline-offset: -2px; }
+.compact-timetable .fc .fc-list-event-time { color: #665064; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; vertical-align: top; }
+.compact-timetable .fc .fc-list-event-title { white-space: normal; overflow-wrap: anywhere; }
+.compact-timetable .fc .fc-list-day-cushion { color: #61475a; font-size: 12px; }
+.calendar-list-class { min-width: 0; padding-block: 2px; line-height: 1.6; }
+.calendar-list-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; color: #352638; font-size: 13px; }
+.calendar-list-code { color: var(--department-ink, #7a0019); font-size: 11px; font-weight: 700; }
+.calendar-list-status { padding: 0 6px; border-radius: 4px; background: #f3eef2; color: #796273; font-size: 10px; }
+.calendar-list-module { margin: 2px 0; color: #574558; font-size: 12px; }
+.calendar-list-meta { margin: 2px 0; color: #796b79; font-size: 11px; }
+.calendar-list-label { color: #5f4b5e; font-weight: 600; }
+@media (max-width: 767px) {
+  .timetable-page { gap: 8px; }
+  .timetable-calendar-navigation { gap: 8px; }
+  .timetable-calendar-title { font-size: 14px; }
+}
+@media (max-width: 639px) {
+  .timetable-module-filter { flex-basis: 100%; max-width: none; }
+  .timetable-page-controls .shared-select-trigger { height: 40px; min-height: 40px; }
+  .timetable-page-controls > .ui-control { min-height: 38px; padding: 8px 11px; }
+  .timetable-class-count { min-height: 38px; font-size: 10px; }
+  .timetable-calendar-toolbar { align-items: stretch; padding: 8px; gap: 7px; }
+  .timetable-calendar-navigation { width: 100%; gap: 7px; }
+  .timetable-calendar-title { margin-left: auto; font-size: 13px; }
+  .timetable-calendar-toolbar .ui-control { height: 36px; min-height: 36px; }
+  .timetable-calendar-toolbar .ui-control-icon { width: 32px; }
+  .timetable-view-options { justify-content: stretch; width: 100%; }
+  .timetable-view-options .ui-control { flex: 1; height: 32px; min-height: 32px; }
+  .compact-timetable .timetable-calendar { padding: 5px 5px 6px; }
+  .timetable-calendar-help { font-size: 9px; }
+  .timetable-empty-notice { padding: 7px 9px; font-size: 10px; }
+  .compact-timetable .fc .fc-list-event-time { width: 76px; padding: 8px; white-space: normal; font-size: 11px; }
+  .compact-timetable .fc .fc-list-event-graphic { width: 16px; padding: 8px 3px; }
+  .compact-timetable .fc .fc-list-event-title { padding: 8px; }
+  .compact-timetable .fc .fc-list-day-cushion { padding: 8px; font-size: 11px; }
+  .calendar-list-heading { font-size: 12px; }
+}
+
+.compact-timetable .fc .department-class-draft { border-style: dashed; }
+.compact-timetable .fc .department-class-scheduled { border-style: dotted; }
+
+/* A quiet agenda keeps crowded timetables readable without moving cards. */
+.compact-timetable .fc .fc-list { border: 1px solid #e9e4e9; border-radius: 8px; background: #fff; }
+.compact-timetable .fc .fc-list-table { border-collapse: collapse; }
+.compact-timetable .fc .fc-list-day-cushion { padding: 12px 14px; background: #f6f4f7; color: #503c4b; font-size: 12px; font-weight: 650; }
+.compact-timetable .fc .fc-list-event > td { padding: 12px 14px; border-color: #eee9ee; background: #fff; vertical-align: top; }
+.compact-timetable .fc .fc-list-event:hover > td { background: #faf7fa; }
+.compact-timetable .fc .fc-list-event-time { width: 124px; padding-top: 14px; color: #635365; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+.compact-timetable .fc .fc-list-event-graphic { display: table-cell; width: 20px; padding-inline: 4px; }
+.timetable-calendar .fc .fc-list-event:focus,
+.timetable-calendar .fc .fc-list-event.fc-event-selected { box-shadow: none; }
+.timetable-calendar .fc .fc-list-event::before,
+.timetable-calendar .fc .fc-list-event::after { content: none; display: none; }
+.compact-timetable .fc .fc-list-event-dot { border-radius: 50%; border-width: 5px; }
+.timetable-agenda-class { min-width: 0; line-height: 1.5; }
+.timetable-agenda-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; color: #342d38; font-size: 13px; }
+.timetable-agenda-heading strong { font-weight: 600; }
+.timetable-agenda-code { color: var(--department-ink, #7a0019); font-size: 11px; font-weight: 700; }
+.timetable-agenda-details { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 18px; margin-top: 4px; color: #796e7d; font-size: 11px; }
+.timetable-agenda-status { margin-left: auto; color: #645366; font-size: 10px; }
+.compact-timetable .fc .fc-more-popover .fc-popover-header { padding: 10px 12px; background: #f6f4f7; color: #503c4b; }
+@media (max-width: 639px) {
+  .compact-timetable .fc .fc-list-event > td { padding: 10px 8px; }
+  .compact-timetable .fc .fc-list-event-time { width: 72px; white-space: normal; font-size: 11px; }
+  .timetable-agenda-heading { font-size: 12px; gap: 3px 8px; }
+  .timetable-agenda-details { gap: 3px 10px; }
+  .timetable-agenda-status { margin-left: 0; }
+}
+
+@media (max-width: 640px) {
+  .compact-timetable .timetable-calendar .fc .fc-dayGridMonth-view .fc-daygrid-day-frame { min-height: 110px; }
+}

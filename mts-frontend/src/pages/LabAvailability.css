@@ -1,0 +1,65 @@
+.lab-availability { color: #293449; }
+.lab-heading, .lab-calendar-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; }
+.lab-heading h1 { color: #63182b; font-size: clamp(24px, 3vw, 30px); font-weight: 750; letter-spacing: -.035em; }
+.lab-heading p:not(.lab-eyebrow) { margin-top: 5px; color: #6b7280; font-size: 14px; }
+.lab-eyebrow { color: #8c6b41; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .15em; margin-bottom: 4px; }
+.lab-legend { display: flex; gap: 18px; font-size: 12px; }
+.lab-legend span { display: flex; align-items: center; gap: 7px; }
+.lab-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.lab-key-free { background: #d2ecdf; border: 1px solid #5d997e; }
+.lab-key-booked { background: #2563eb; }
+.lab-controls { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; align-items: end; gap: 18px; padding: 22px; }
+.lab-controls label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 650; }
+.lab-controls input { width: 100%; min-height: 42px; border: 1px solid #dce0e7; border-radius: 9px; padding: 8px 12px; background: white; font-size: 14px; }
+.lab-view-toggle { display: flex; border: 1px solid #e0d9dc; border-radius: 9px; padding: 3px; background: #f9f6f7; }
+.lab-view-toggle button { padding: 8px 18px; border-radius: 6px; font-size: 12px; font-weight: 650; cursor: pointer; }
+.lab-view-toggle button[aria-pressed=true] { background: #73172b; color: white; box-shadow: 0 2px 4px #73172b20; }
+.lab-empty { padding: 56px 22px; text-align: center; }
+.lab-empty > span { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 15px; border-radius: 18px; color: #7a2037; background: #f8eef1; font-size: 30px; }
+.lab-empty h2 { font-size: 17px; font-weight: 650; }
+.lab-empty p { max-width: 430px; margin: 9px auto 0; color: #6b7280; font-size: 14px; line-height: 1.65; }
+.lab-summary { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; }
+.lab-summary > * { min-width: 0; padding: 20px; }
+.lab-summary span, .lab-summary small { display: block; color: #6b7280; font-size: 11px; }
+.lab-summary strong { display: block; color: #63182b; font-size: 22px; font-weight: 700; margin: 8px 0 5px; }
+.lab-summary > :first-child strong { font-size: 17px; }
+.lab-calendar-card { padding: 20px; }
+.lab-calendar-toolbar { margin-bottom: 20px; }
+.lab-calendar-toolbar h2, .lab-session-list h2 { font-size: 16px; font-weight: 700; }
+.lab-calendar-toolbar > div { display: flex; gap: 6px; }
+.lab-calendar-scroll { max-width: 100%; overflow: auto; }
+.lab-availability .fc { --fc-border-color: #ecebf0; --fc-today-bg-color: #fff9f4; font-size: 12px; }
+.lab-availability .fc .fc-col-header-cell-cushion { padding: 12px 4px; color: #5d5661; font-size: 11px; font-weight: 650; }
+.lab-availability .fc .fc-timegrid-slot { height: 30px; }
+.lab-availability .fc .fc-timegrid-slot-label-cushion { color: #7b7b87; font-size: 10px; }
+.lab-availability .fc .lab-event-free { background: #e7f3ec; border-color: #b1d9c3; border-left: 3px solid #6baf88; color: #285c43; box-shadow: none; }
+.lab-availability .fc .lab-event-booked { background: #eff6ff; border-color: #bfdbfe; border-left: 3px solid #2563eb; color: #1e3a8a; }
+.lab-availability .fc .fc-event { border-radius: 9px; box-shadow: 0 1px 3px #35202b0a; }
+.lab-availability .fc .fc-event-main { padding: 7px 8px; color: inherit; }
+.lab-availability .fc .fc-event-title { font-size: 11px; font-weight: 600; }
+.lab-availability .fc .fc-event-time { font-size: 10px; }
+.lab-session-list { padding: 22px; }
+.lab-session-list > p { margin-top: 5px; }
+.lab-day-list { display: grid; gap: 24px; margin-top: 22px; }
+.lab-day-list h3 { font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+.lab-slot { display: flex; align-items: center; gap: 15px; border-radius: 8px; padding: 11px 13px; margin-top: 7px; font-size: 12px; }
+.lab-slot time { min-width: 85px; font-variant-numeric: tabular-nums; }
+.lab-slot-booked { background: #eff6ff; border-left: 3px solid #2563eb; color: #1e3a8a; }
+.lab-slot-free { background: #eef8f2; border-left: 3px solid #78ac8c; color: #326247; }
+.lab-slot > div { flex: 1; min-width: 0; }
+.lab-slot small { display: block; color: #786b73; font-size: 10px; margin-top: 4px; }
+.lab-slot > span { font-size: 10px; color: #1d4ed8; }
+.laboratory-field { margin-bottom: 14px; }
+@media (max-width: 800px) {
+  .lab-controls { grid-template-columns: 1fr 1fr; padding: 16px; gap: 14px; }
+  .lab-controls > :first-child { grid-column: 1 / -1; }
+  .lab-view-toggle { align-self: end; justify-content: center; }
+  .lab-summary { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lab-summary > :first-child { grid-column: 1 / -1; }
+  .lab-summary > * { padding: 16px; }
+  .lab-calendar-card { padding: 14px; }
+  .lab-week > .fc { min-width: 680px; }
+  .lab-calendar-toolbar h2 { width: 100%; font-size: 14px; }
+  .lab-session-list { padding: 16px; }
+  .lab-slot { flex-wrap: wrap; gap: 8px; }
+}

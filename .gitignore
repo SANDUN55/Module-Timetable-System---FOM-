@@ -1,0 +1,14 @@
+.tmp/
+**/.env
+**/.env.*.local
+**/node_modules/
+**/vendor/
+**/dist/
+**/test-results/
+
+/lab.sql
+/staffmed_db.sql
+/mts-api/storage/framework/*.sqlite
+/mts-api/storage/framework/composer-cache/
+/mts-api/storage/framework/php.ini.before-ldap-*
+/mts-api/docs/DEMO_ACCOUNTS.md

@@ -1,0 +1,61 @@
+﻿.classes-results-view { container: class-timetable / inline-size; min-width: 0; }
+.classes-fit-table { width: 100%; table-layout: fixed; }
+.app-shell main .classes-fit-table th { white-space: normal; }
+.classes-fit-table th:nth-child(1) { width: 12%; }
+.classes-fit-table th:nth-child(2) { width: 11%; }
+.classes-fit-table th:nth-child(3) { width: 15%; }
+.classes-fit-table th:nth-child(4) { width: 13%; }
+.classes-fit-table th:nth-child(5) { width: 16%; }
+.classes-fit-table th:nth-child(6) { width: 12%; }
+.classes-fit-table th:nth-child(7) { width: 8%; }
+.classes-fit-table th:nth-child(8) { width: 13%; }
+.classes-fit-table th { padding: 13px 10px; font-size: 11px; font-weight: 500; letter-spacing: .05em; overflow-wrap: anywhere; }
+.classes-fit-table td { padding: 18px 10px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.classes-topic-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.classes-fit-table td:first-child { white-space: normal; }
+.classes-fit-table td :where(p, ul, li, span) { min-width: 0; }
+.classes-fit-table td .truncate { max-width: 100%; }
+.classes-action-buttons { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 4px; max-width: 100%; }
+.classes-fit-table .classes-action-buttons > .ui-control-icon { flex: 1 1 0; min-width: 0; max-width: 34px; }
+.classes-fit-table .classes-action-buttons > .class-lock-badge { flex-shrink: 0; }
+.classes-fit-table td:last-child .ui-control-icon { width: 34px; height: 34px; min-height: 34px; border-radius: 8px; }
+.classes-fit-table td:last-child .ui-control-icon svg { width: 16px; height: 16px; }
+.classes-fit-table td:nth-child(7) > span { max-width: 100%; padding: 4px 8px; font-size: 10px; white-space: normal; }
+.classes-phone-details { display: none; }
+@container class-timetable (max-width: 1200px) {
+  .classes-fit-table th { padding: 12px 7px; font-size: 10px; }
+  .classes-fit-table td { padding: 15px 7px; font-size: 12px; }
+  .classes-fit-table td p.text-xs { font-size: 11px; }
+  .classes-fit-table td:last-child .ui-control-icon { width: 29px; height: 29px; min-height: 29px; }
+  .classes-fit-table td:last-child .ui-control-icon svg { width: 14px; height: 14px; }
+  .classes-fit-table td:nth-child(7) > span { padding: 3px 6px; font-size: 9px; }
+}
+@container class-timetable (max-width: 600px) {
+  .classes-fit-table :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6), :nth-child(8)) { display: none; }
+  .classes-fit-table th:nth-child(1) { width: 20%; }
+  .classes-fit-table th:nth-child(2) { width: 60%; }
+  .classes-fit-table th:nth-child(7) { width: 20%; }
+  .classes-fit-table th:nth-child(8) { width: 15%; }
+  .classes-fit-table th { padding: 12px 4px; font-size: 9px; letter-spacing: 0; }
+  .classes-fit-table td { padding: 15px 5px; vertical-align: top; }
+  .classes-fit-table td:nth-child(2) > p:first-child { font-size: 12px; line-height: 1.5; }
+  .classes-topic-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  .classes-fit-table td:first-child { font-size: 10px; }
+  .classes-fit-table td:first-child p:last-child { font-size: 10px; }
+  .classes-fit-table td:last-child .ui-control-icon { width: 27px; height: 29px; min-height: 29px; }
+  .classes-fit-table td:nth-child(7) > span { padding: 3px 5px; font-size: 9px; }
+  .classes-phone-details { display: block; margin-top: 9px; color: #64748b; font-size: 10px; line-height: 1.6; }
+  .classes-phone-details > p + p { margin-top: 5px; }
+  .classes-phone-details strong { color: #475569; font-weight: 600; }
+  .classes-phone-details > p > span { display: block; color: #94a3b8; font-size: 9px; }
+  .classes-phone-actions { margin-top: 12px; }
+  .classes-phone-actions .classes-action-buttons { justify-content: flex-start; }
+  .classes-phone-actions .classes-action-buttons > .ui-control-icon { flex: 0 1 30px; width: 30px; height: 30px; min-height: 30px; border-radius: 7px; }
+  .classes-phone-actions .ui-control-icon svg { width: 14px; height: 14px; }
+  .classes-fit-table .class-lock-badge { padding: 5px; }
+  .classes-fit-table .class-lock-badge > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@container class-timetable (min-width: 601px) and (max-width: 800px) {
+  .classes-action-buttons { gap: 2px; }
+  .classes-fit-table td:last-child .ui-control-icon svg { width: 12px; height: 12px; }
+}

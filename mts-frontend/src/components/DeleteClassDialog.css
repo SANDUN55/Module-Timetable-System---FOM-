@@ -1,0 +1,35 @@
+.delete-class-dialog { width: min(440px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: hidden; border: 1px solid #e9e2e5; border-radius: 18px; background: #fff; color: #334155; box-shadow: 0 24px 80px rgb(24 16 28 / 24%); }
+.delete-class-dialog[open] { display: flex; flex-direction: column; animation: delete-class-enter 160ms ease-out; }
+.delete-class-dialog::backdrop { background: rgb(24 16 28 / 42%); backdrop-filter: blur(4px); }
+.delete-class-header { display: flex; align-items: flex-start; flex-shrink: 0; gap: 12px; padding: 22px 22px 16px; }
+.delete-class-icon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; border: 1px solid #fee2e2; border-radius: 12px; background: #fff1f2; color: #b42332; }
+.delete-class-icon svg { width: 20px; height: 20px; }
+.delete-class-header > div { min-width: 0; padding-top: 1px; }
+.delete-class-header h2 { margin: 0; color: #29212b; font-size: 18px; font-weight: 650; line-height: 1.4; letter-spacing: -.02em; }
+.delete-class-header p { margin: 6px 0 0; color: #756a77; font-size: 13px; line-height: 1.6; }
+.delete-class-dialog .delete-class-dismiss { width: 30px; height: 30px; min-height: 30px; margin: -5px -7px 0 auto; border-color: transparent; border-radius: 8px; background: transparent; color: #8b7d88; box-shadow: none; }
+.delete-class-dialog .delete-class-dismiss svg { width: 16px; height: 16px; }
+.delete-class-body { min-height: 0; padding: 0 22px 18px; overflow-y: auto; overscroll-behavior: contain; }
+.delete-class-summary { padding: 14px 16px; border: 1px solid #ede7eb; border-radius: 12px; background: #faf8fa; overflow-wrap: anywhere; }
+.delete-class-module { margin: 0; color: #7a0019; font-size: 11px; font-weight: 650; line-height: 1.6; }
+.delete-class-topic { margin: 5px 0 10px; color: #403342; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.delete-class-schedule { display: flex; flex-wrap: wrap; gap: 6px 14px; color: #756a77; font-size: 12px; line-height: 1.6; }
+.delete-class-schedule > span { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.delete-class-schedule svg { width: 14px; height: 14px; flex-shrink: 0; color: #9a8492; }
+.delete-class-warning { margin: 12px 0 0; color: #8a737e; font-size: 12px; line-height: 1.5; }
+.delete-class-error { margin: 12px 0 0; padding: 10px 12px; border: 1px solid #fecdd3; border-radius: 8px; background: #fff1f2; color: #9f1239; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.delete-class-footer { display: flex; justify-content: flex-end; flex-shrink: 0; gap: 8px; padding: 14px 22px; border-top: 1px solid #f0eaee; }
+.delete-class-footer .ui-control { min-height: 40px; padding: 8px 16px; border-radius: 9px; font-size: 13px; }
+.delete-class-dialog .delete-class-confirm { border-color: #b42332; background: #b42332; color: #fff; }
+.delete-class-dialog .delete-class-confirm:hover:not(:disabled) { border-color: #941b29; background: #941b29; color: #fff; }
+@keyframes delete-class-enter { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 479px) {
+  .delete-class-header { gap: 10px; padding: 20px 18px 16px; }
+  .delete-class-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .delete-class-header h2 { font-size: 17px; }
+  .delete-class-body { padding: 0 18px 16px; }
+  .delete-class-summary { padding: 12px; }
+  .delete-class-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 18px; }
+  .delete-class-footer .ui-control { min-height: 44px; min-width: 0; padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .delete-class-dialog[open] { animation: none; } }

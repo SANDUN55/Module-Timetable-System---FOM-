@@ -1,0 +1,33 @@
+.home-today-card { --home-brand: #7a0019; position: relative; z-index: 1; width: 100%; max-width: 310px; margin-left: auto; padding: 22px; overflow: hidden; border: 1px solid #fff3e3; border-radius: 20px; background: #fffaf3; color: #4d2835; box-shadow: 0 12px 30px #3f10242b; }
+.home-today-card::before { position: absolute; top: -50px; right: -45px; width: 125px; height: 125px; content: ''; border: 1px solid #ecd0ad50; border-radius: 50%; pointer-events: none; }
+.home-today-artwork { position: absolute; right: -7px; bottom: -15px; width: 112px; height: 120px; opacity: .5; pointer-events: none; }
+.home-today-heading, .home-today-date, .home-today-timezone, .home-today-holiday-status { position: relative; z-index: 1; }
+.home-today-heading { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.home-today-heading > span { display: inline-flex; align-items: center; gap: 7px; color: #9d6a34; font-size: 9px; font-weight: 700; line-height: 1.6; letter-spacing: .14em; }
+.home-today-heading i { width: 5px; height: 5px; border-radius: 50%; background: #c5984d; box-shadow: 0 0 0 3px #c5984d15; }
+.home-today-heading > svg { width: 16px; height: 16px; color: #a36c7d; }
+.home-today-date { position: relative; display: flex; align-items: center; gap: 17px; margin-top: 16px; }
+.home-today-date > strong { color: var(--home-brand); font-size: 68px; font-weight: 650; line-height: .95; letter-spacing: -.065em; font-variant-numeric: tabular-nums; }
+.home-today-date > span { display: grid; min-width: 0; gap: 5px; }
+.home-today-date b { color: #613042; font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.home-today-date > span > span { color: #9a7a81; font-size: 11px; line-height: 1.6; }
+.home-today-timezone { margin-top: 15px; padding-top: 12px; border-top: 1px solid #ecddd7; color: #9c7a7d; font-size: 9px; line-height: 1.6; }
+.home-today-holidays { display: grid; gap: 7px; max-height: 140px; margin-top: 13px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #d9bfca transparent; }
+.home-today-holidays li { padding: 9px 11px; border: 1px solid #efd8ad; border-radius: 9px; background: #fff1d8; }
+.home-today-holidays li[data-type="faculty"] { border-color: #eec9d6; background: #fbe8ee; }
+.home-today-holidays span { display: block; margin-bottom: 3px; color: #976425; font-size: 8px; font-weight: 650; line-height: 1.5; letter-spacing: .03em; }
+.home-today-holidays li[data-type="faculty"] span { color: #8e3453; }
+.home-today-holidays strong { display: block; color: #62402a; font-size: 11px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.home-today-holidays li[data-type="faculty"] strong { color: #6e2941; }
+.home-today-unavailable { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 9px; margin-top: 12px; color: #9b7b80; font-size: 9px; line-height: 1.6; }
+.home-today-unavailable button { color: var(--home-brand); font-size: 9px; text-decoration: underline; cursor: pointer; }
+@media (max-width: 767px) {
+  .home-today-card { max-width: none; padding: 19px 21px; border-radius: 15px; }
+  .home-today-date { margin-top: 12px; }
+  .home-today-date > strong { font-size: 57px; }
+}
+@media (max-width: 400px) {
+  .home-today-card { padding: 17px; }
+  .home-today-date { gap: 13px; }
+  .home-today-date b { font-size: 17px; }
+}

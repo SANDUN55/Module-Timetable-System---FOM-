@@ -1,0 +1,86 @@
+.timetable-manager-dashboard { color: #253247; }
+.timetable-manager-dashboard .dashboard-page-heading { margin-bottom: 24px; }
+.timetable-manager-dashboard .dashboard-page-heading h1 { color: #1e293b; font-size: clamp(23px, 2.2vw, 29px); }
+.timetable-manager-dashboard .dashboard-page-heading > div > p:last-child { color: #64748b; font-size: 13px; }
+.timetable-manager-dashboard .dashboard-content-grid { grid-template-columns: minmax(0, 1.6fr) minmax(290px, .9fr); gap: 20px; }
+.timetable-manager-dashboard .dashboard-main-column,
+.timetable-manager-dashboard .dashboard-side-column { gap: 20px; }
+.timetable-manager-dashboard .ui-card.dashboard-panel { border-color: #e1e8f0; border-radius: 16px; background: #fff; box-shadow: 0 3px 12px #172b4605; }
+.timetable-manager-dashboard .dashboard-panel-heading { gap: 12px; padding: 20px; border-color: #eef2f6; }
+.timetable-manager-dashboard .dashboard-panel-heading > div { min-width: 0; }
+.timetable-manager-dashboard .dashboard-panel-heading h2 { color: #2b3a50; font-size: 15px; font-weight: 650; }
+.timetable-manager-dashboard .dashboard-panel-heading h2 svg { color: #64809e; }
+.timetable-manager-dashboard .dashboard-panel-heading p { margin-top: 6px; color: #748194; font-size: 12px; line-height: 1.6; }
+.timetable-manager-dashboard .dashboard-panel-heading > a { margin-top: 3px; color: #3a6c9d; font-size: 12px; }
+.timetable-manager-dashboard .dashboard-schedule { padding: 0 16px; }
+.timetable-manager-dashboard .dashboard-schedule li + li { border-color: #eef2f6; }
+.timetable-manager-dashboard .dashboard-schedule li > a { padding: 18px 4px; }
+.timetable-manager-dashboard .dashboard-schedule li > a:hover { background: #f7faff; }
+.timetable-manager-dashboard .dashboard-class-time strong { color: #375b80; font-size: 17px; }
+.timetable-manager-dashboard .dashboard-class-time > span { color: #77869a; font-size: 11px; line-height: 1.5; }
+.timetable-manager-dashboard .dashboard-class-copy h3 { color: #2d3d53; font-size: 13px; }
+.timetable-manager-dashboard .dashboard-class-copy p,
+.timetable-manager-dashboard .dashboard-class-copy > span { color: #748194; font-size: 11px; line-height: 1.6; }
+.timetable-manager-dashboard .dashboard-class-status { background: #edf4fc; color: #496b8e; font-size: 10px; }
+.timetable-manager-dashboard .dashboard-class-status[data-state="live"] { background: #eaf7ef; color: #28774d; }
+.timetable-manager-dashboard .dashboard-class-status[data-state="finished"] { background: #f1f4f7; color: #738095; }
+.timetable-manager-dashboard .dashboard-row-arrow { color: #8ca0b8; }
+.timetable-manager-dashboard .dashboard-week { gap: 8px; padding: 18px 20px; }
+.timetable-manager-dashboard .dashboard-week-day { gap: 10px; padding: 12px 3px; }
+.timetable-manager-dashboard .dashboard-week-day[data-today="true"] { background: #edf5fc; }
+.timetable-manager-dashboard .dashboard-week-day > strong { color: #4a607a; font-size: 13px; }
+.timetable-manager-dashboard .dashboard-week-day > span { color: #73849a; font-size: 11px; }
+.timetable-manager-dashboard .dashboard-week-track > span { background: #c9dcee; }
+.timetable-manager-dashboard .dashboard-week-day[data-today="true"] .dashboard-week-track > span { background: #588bb8; }
+.timetable-manager-dashboard .dashboard-module-list { gap: 12px; padding: 16px; }
+.timetable-manager-dashboard .dashboard-module-list > a { padding: 14px; border-color: #e5ebf2; border-radius: 11px; }
+.timetable-manager-dashboard .dashboard-module-list > a:not([data-department-color]) { background: #f8fafc; }
+.timetable-manager-dashboard .dashboard-module-list > a:not([data-department-color]):hover { background: #edf5fc; border-color: #cbddeb; }
+.timetable-manager-dashboard .dashboard-module-list h3 { color: #344459; font-size: 13px; }
+.timetable-manager-dashboard .dashboard-module-list p { color: #738194; font-size: 11px; line-height: 1.5; }
+.timetable-manager-dashboard .dashboard-module-list > a:not([data-department-color]) .dashboard-module-icon { color: #4b789f; background: #eaf2fa; }
+.timetable-manager-dashboard .dashboard-module-list > a > span:last-child { color: #8b9db2; }
+.timetable-manager-dashboard .dashboard-actions { gap: 10px; padding: 16px; }
+.timetable-manager-dashboard .dashboard-actions > a { gap: 12px; padding: 14px 12px; border: 1px solid #e5ebf2; border-radius: 11px; background: #fff; }
+.timetable-manager-dashboard .dashboard-actions > a > span:first-child { width: 40px; height: 40px; color: #4477a2; background: #edf5fc; border-radius: 11px; }
+.timetable-manager-dashboard .dashboard-actions > a:nth-child(2) > span:first-child { color: #397d6f; background: #edf7f3; }
+.timetable-manager-dashboard .dashboard-actions > a:nth-child(3) > span:first-child { color: #7c62a4; background: #f4f0f9; }
+.timetable-manager-dashboard .dashboard-actions > a:nth-child(4) > span:first-child { color: #97763b; background: #fcf6ea; }
+.timetable-manager-dashboard .dashboard-actions h3 { color: #33445b; font-size: 13px; }
+.timetable-manager-dashboard .dashboard-actions p { color: #78869a; font-size: 12px; line-height: 1.5; }
+.timetable-manager-dashboard .dashboard-actions > a:hover { background: #f7faff; border-color: #ceddec; }
+.timetable-manager-dashboard .ui-card.dashboard-attention { border-color: #eadfca; }
+.timetable-manager-dashboard .dashboard-attention .dashboard-panel-heading { background: #fffcf5; border-color: #f2ead9; }
+.timetable-manager-dashboard .dashboard-attention .dashboard-panel-heading h2,
+.timetable-manager-dashboard .dashboard-attention .dashboard-panel-heading h2 svg { color: #92692b; }
+.timetable-manager-dashboard .dashboard-attention-total { padding: 20px 20px 12px; }
+.timetable-manager-dashboard .dashboard-attention-total strong { color: #a06f29; font-size: 36px; }
+.timetable-manager-dashboard .dashboard-attention-total span { color: #8b795e; font-size: 12px; }
+.timetable-manager-dashboard .dashboard-attention-list strong { color: #4d4b46; font-size: 13px; line-height: 1.5; }
+.timetable-manager-dashboard .dashboard-attention-list span { color: #8c806f; font-size: 11px; line-height: 1.5; }
+.timetable-manager-dashboard .dashboard-panel-message { color: #78869a; font-size: 12px; line-height: 1.6; }
+.timetable-manager-dashboard .dashboard-attention > .ui-control { margin-top: 4px; font-size: 12px; }
+.timetable-manager-dashboard .dashboard-public-link { padding: 18px; border: 1px solid #dfe7f0; border-radius: 14px; background: #f8fafc; color: #52728f; }
+.timetable-manager-dashboard .dashboard-public-link strong { font-size: 13px; }
+.timetable-manager-dashboard .dashboard-public-link div > span { color: #7a8a9d; font-size: 11px; line-height: 1.5; }
+.timetable-manager-dashboard a:focus-visible { outline-color: #397caf; }
+@media (max-width: 1000px) {
+  .timetable-manager-dashboard .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .timetable-manager-dashboard .dashboard-module-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+  .timetable-manager-dashboard .dashboard-content-grid { grid-template-columns: minmax(0, 1fr); }
+  .timetable-manager-dashboard .dashboard-module-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .timetable-manager-dashboard .dashboard-page-heading { align-items: flex-start; }
+  .timetable-manager-dashboard .dashboard-panel-heading { padding: 17px 16px; }
+  .timetable-manager-dashboard .dashboard-panel-heading > a { font-size: 11px; }
+  .timetable-manager-dashboard .dashboard-week { gap: 4px; padding: 16px 12px; }
+  .timetable-manager-dashboard .dashboard-module-list { grid-template-columns: minmax(0, 1fr); }
+  .timetable-manager-dashboard .dashboard-actions { padding: 14px; }
+}
+@media (max-width: 380px) {
+  .timetable-manager-dashboard .dashboard-metrics { grid-template-columns: minmax(0, 1fr); }
+  .timetable-manager-dashboard .dashboard-panel-heading { flex-wrap: wrap; }
+}

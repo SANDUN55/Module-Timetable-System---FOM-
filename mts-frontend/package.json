@@ -1,0 +1,37 @@
+{
+  "name": "mts-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "node --test \"src/**/*.test.js\"",
+    "test:browser": "node tests/browser/calendar-popups.cjs && node tests/browser/calendar-list.cjs && node tests/browser/calendar-drag.cjs && node tests/browser/class-creation.cjs && node tests/browser/draft-recovery.cjs && node tests/browser/management-lists.cjs && node tests/browser/batch-module-errors.cjs && node tests/browser/department-colors.cjs && node tests/browser/login-portals.cjs && node tests/browser/dean-rbac.cjs && node tests/browser/other-programmes.cjs && node tests/browser/sidebar-navigation.cjs && node tests/browser/holiday-sync.cjs && node tests/browser/calendar-holidays.cjs"
+  },
+  "dependencies": {
+    "@fullcalendar/core": "^6.1.21",
+    "@fullcalendar/daygrid": "^6.1.21",
+    "@fullcalendar/interaction": "^6.1.21",
+    "@fullcalendar/list": "6.1.21",
+    "@fullcalendar/react": "^6.1.21",
+    "@fullcalendar/timegrid": "^6.1.21",
+    "axios": "^1.20.0",
+    "papaparse": "^5.7.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router-dom": "^7.18.4",
+    "read-excel-file": "^9.3.12"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "oxlint": "^1.81.0",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.0"
+  }
+}

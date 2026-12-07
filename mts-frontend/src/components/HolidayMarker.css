@@ -1,0 +1,11 @@
+.holiday-marker { position: relative; display: inline-flex; align-items: center; gap: 3px; border-radius: 6px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.holiday-month-marker { justify-content: center; width: 100%; height: 100%; border-radius: 50%; }
+.holiday-marker:focus-visible { outline: 2px solid #7a0019; outline-offset: 3px; }
+.holiday-marker:hover .holiday-date-circle, .holiday-marker:focus-visible .holiday-date-circle { background: #f59e0b; }
+.holiday-name-tooltip { position: fixed; z-index: 21000; width: max-content; max-width: min(290px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px 14px; border: 1px solid #fcd34d; border-radius: 12px; background: #fff8e6; color: #78350f; box-shadow: 0 6px 24px #0f172a26; font-family: inherit; overflow-wrap: anywhere; }
+.holiday-name-tooltip > p { margin: 0 0 6px; color: #92400e; font-size: 11px; line-height: 1.5; }
+.holiday-name-tooltip > ul { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+.holiday-name-tooltip li { font-size: 13px; line-height: 1.55; font-weight: 600; }
+@media (pointer: coarse) {
+  .holiday-marker::before { content: ''; position: absolute; inset: -8px; border-radius: inherit; }
+}
