@@ -305,7 +305,7 @@ function TentativeTimetable() {
                       const lecturers = classItem.staff || []
                       const lecturerNames = lecturers.map((person) => [person.title, person.first_name, person.last_name].filter(Boolean).join(' ')).join(', ') || 'Not assigned'
                       const actions = (
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="tentative-actions flex items-center gap-1">
                           <ClassLockBadge classItem={classItem} />
                           {canEditClass(user, classItem) && (status === 'draft'
                             ? <Button size="compact" as={Link} to={`/classes/${classItem.id}/edit`} state={{ backgroundLocation: location }} title="Edit class">Edit</Button>

@@ -67,14 +67,19 @@
   :is(.published-page, .tentative-page) > .ui-filter-panel { padding: 12px; }
   .tentative-page > section.ui-card > .flex { padding-block: 8px; }
 }
-@container class-timetable (min-width: 601px) {
-  .tentative-actions .ui-control:not(.ui-control-icon) { padding: 4px 6px; min-height: 28px; font-size: 11px; }
+
+.tentative-actions .ui-control:not(.ui-control-icon) {
+  padding: 4px 6px;
+  min-height: 30px;
+  font-size: 11px;
+  white-space: nowrap;
 }
-@container class-timetable (min-width: 601px) and (max-width: 1200px) {
-  .published-page .classes-fit-table td:last-child .classes-action-buttons {
-    display: grid;
-    grid-template-columns: repeat(2, 28px);
-    gap: 4px;
-  }
-  .published-page .classes-action-buttons .class-lock-badge { grid-column: 1 / -1; }
+.tentative-actions { flex-wrap: nowrap; }
+@container class-timetable (min-width: 601px) {
+  /* Reserve space for the controls and divide the remaining width among the details. */
+  :is(.published-page, .tentative-page) .classes-fit-table th { width: auto; }
+  :is(.published-page, .tentative-page) .classes-fit-table th:nth-last-child(2) { width: 78px; }
+  .published-page .classes-fit-table th:last-child { width: 166px; }
+  .tentative-page .classes-fit-table th:last-child { width: 202px; }
+  .published-page .classes-fit-table td:last-child .classes-action-buttons { gap: 4px; }
 }
