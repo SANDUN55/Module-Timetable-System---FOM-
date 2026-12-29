@@ -34,11 +34,11 @@ Route::middleware('role:1')->group(function () {
     Route::patch('manual-teaching-hours/{manual_teaching_hour}', [\App\Http\Controllers\Api\ManualTeachingHoursController::class, 'update']);
     Route::delete('manual-teaching-hours/{manual_teaching_hour}', [\App\Http\Controllers\Api\ManualTeachingHoursController::class, 'destroy']);
 });
-Route::get('reschedule-requests', [ClassRescheduleRequestController::class, 'index'])->middleware('role:1,2,4,6');
-Route::get('reschedule-request-notifications', [ClassRescheduleRequestController::class, 'notifications'])->middleware('role:1,2,4,6');
-Route::post('reschedule-request-notifications/read', [ClassRescheduleRequestController::class, 'markNotificationsRead'])->middleware('role:1,2,4,6');
+Route::get('reschedule-requests', [ClassRescheduleRequestController::class, 'index'])->middleware('role:4,6');
+Route::get('reschedule-request-notifications', [ClassRescheduleRequestController::class, 'notifications'])->middleware('role:4,6');
+Route::post('reschedule-request-notifications/read', [ClassRescheduleRequestController::class, 'markNotificationsRead'])->middleware('role:4,6');
 Route::post('classes/{class}/reschedule-requests', [ClassRescheduleRequestController::class, 'store'])->middleware('role:6');
-Route::post('reschedule-requests/{reschedule_request}/review', [ClassRescheduleRequestController::class, 'review'])->middleware('role:1,2,4');
+Route::post('reschedule-requests/{reschedule_request}/review', [ClassRescheduleRequestController::class, 'review'])->middleware('role:4');
 
 // Dean has faculty timetable read access; chairs retain their own module scopes.
 Route::middleware('role:1,2,3,4,5,6,7')->group(function () {

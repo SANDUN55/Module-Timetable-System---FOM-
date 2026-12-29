@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\ClassRescheduleRequest;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\RescheduleRequestCleanup;
 use App\Services\ClassRescheduleAvailability;
@@ -41,30 +40,7 @@ class ClassRescheduleRequestController extends Controller
             ->whereHas('classRecord.batchModule', fn ($module) => $module->where('chair_id', $user->staff_id ?: 0));
     }
 
-    private function pendingNotifications(User $user)
-    {
-        if (! RolePolicy::isAdmin($user)) {
-            return $this->chairRequests($user)->where('status', 'pending');
-        }
-
-        // Keep routine reviews out of the admin bell, including for multi-role chairs.
-        $chairRoles = Role::all(['id', 'name'])
-            ->filter(fn ($role) => RolePolicy::idForName($role->name) === RolePolicy::MODULE_CHAIR)
-            ->modelKeys();
-
-        return ClassRescheduleRequest::where('status', 'pending')->whereHas('classRecord')
-            ->whereDoesntHave('classRecord.batchModule.chair.user', function ($accounts) use ($chairRoles) {
-                $accounts->where('users.is_active', true)
-                    ->whereColumn('users.id', '!=', 'class_reschedule_requests.requested_by')
-                    ->where(fn ($roles) => $roles->whereIn('users.role_id', $chairRoles)
-                        ->orWhereHas('roles', fn ($role) => $role->whereIn('roles.id', $chairRoles)));
-            });
-    }
-
-    private function seenKey(User $user): string
-    {
-        return RolePolicy::isAdmin($user) ? 'reschedule_notifications_seen' : 'chair_reschedule_notifications_seen';
-    }
+    private const SEEN_KEY = 'chair_reschedule_notifications_seen';
 
     public function index(Request $request)
     {
@@ -72,11 +48,8 @@ class ClassRescheduleRequestController extends Controller
         $user = $request->user();
         $query = RolePolicy::roleId($user) === RolePolicy::MODULE_CHAIR
             ? $this->chairRequests($user)
-            : ClassRescheduleRequest::query();
+            : ClassRescheduleRequest::where('requested_by', $user->id);
         $query->with(['classRecord.batchModule.module', 'classRecord.batchModule.batch', 'requester']);
-        if (RolePolicy::roleId($user) === RolePolicy::LECTURER) {
-            $query->where('requested_by', $request->user()->id);
-        }
 
         return response()->json(['data' => $query->latest()->get()]);
     }
@@ -98,9 +71,9 @@ class ClassRescheduleRequestController extends Controller
             return response()->json(['data' => ['count' => (clone $query)->count(), 'unread_count' => $unreadIds->count(),
                 'unread_ids' => $unreadIds, 'requests' => $items, 'latest_id' => 0, 'seen_id' => 0]]);
         }
-        $pending = $this->pendingNotifications($request->user());
+        $pending = $this->chairRequests($request->user())->where('status', 'pending');
         $seen = (int) DB::table('user_preferences')->where('user_id', $request->user()->id)
-            ->where('key', $this->seenKey($request->user()))->value('value');
+            ->where('key', self::SEEN_KEY)->value('value');
 
         return response()->json(['data' => [
             'count' => (clone $pending)->count(),
@@ -129,9 +102,9 @@ class ClassRescheduleRequestController extends Controller
         $data = $request->validate(['through_id' => ['required', 'integer', 'min:0']]);
         DB::transaction(function () use ($request, $data) {
             User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
-            $query = DB::table('user_preferences')->where('user_id', $request->user()->id)->where('key', $this->seenKey($request->user()));
-            $seen = max((int) $query->value('value'), min($data['through_id'], (int) $this->pendingNotifications($request->user())->max('id')));
-            DB::table('user_preferences')->updateOrInsert(['user_id' => $request->user()->id, 'key' => $this->seenKey($request->user())],
+            $query = DB::table('user_preferences')->where('user_id', $request->user()->id)->where('key', self::SEEN_KEY);
+            $seen = max((int) $query->value('value'), min($data['through_id'], (int) $this->chairRequests($request->user())->where('status', 'pending')->max('id')));
+            DB::table('user_preferences')->updateOrInsert(['user_id' => $request->user()->id, 'key' => self::SEEN_KEY],
                 ['value' => (string) $seen, 'updated_at' => now(), 'created_at' => now()]);
         });
 
@@ -184,12 +157,10 @@ class ClassRescheduleRequestController extends Controller
             $class = ClassModel::whereKey($rescheduleRequest->class_id)->lockForUpdate()->firstOrFail();
             $record = ClassRescheduleRequest::whereKey($rescheduleRequest->id)->lockForUpdate()->firstOrFail();
             $user = $request->user();
-            if (! RolePolicy::isAdmin($user)) {
-                $assignment = $class->batchModule()->lockForUpdate()->firstOrFail();
-                abort_unless(RolePolicy::roleId($user) === RolePolicy::MODULE_CHAIR
-                    && $user->staff_id && (int) $assignment->chair_id === (int) $user->staff_id
-                    && (int) $record->requested_by !== (int) $user->id, 403);
-            }
+            $assignment = $class->batchModule()->lockForUpdate()->firstOrFail();
+            abort_unless(RolePolicy::roleId($user) === RolePolicy::MODULE_CHAIR
+                && $user->staff_id && (int) $assignment->chair_id === (int) $user->staff_id
+                && (int) $record->requested_by !== (int) $user->id, 403);
             abort_unless($record->status === 'pending', 422, 'This request has already been reviewed.');
             if ($data['decision'] === 'approved') {
                 $this->eligible($class);

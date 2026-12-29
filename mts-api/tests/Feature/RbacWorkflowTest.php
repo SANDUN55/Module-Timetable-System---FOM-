@@ -296,7 +296,9 @@ class RbacWorkflowTest extends TestCase
         $passedProposal = $make('12:00', '08:30');
         $future = $make('12:00', '13:00');
         $approved = $make('08:00', '08:30', 'approved');
-        $this->actingAs($f['admin'], 'sanctum');
+        $chair = $this->user('Module Chair', $f['staff'][1]);
+        $f['assigned']->update(['chair_id' => $chair->staff_id]);
+        $this->actingAs($chair, 'sanctum');
         $this->getJson('/api/reschedule-request-notifications')->assertOk();
         $this->assertSame('expired', $passedProposal->fresh()->status);
         $this->assertSame('pending', $boundary->fresh()->status);
@@ -313,10 +315,12 @@ class RbacWorkflowTest extends TestCase
         $this->artisan('requests:expire')->expectsOutput('Expired 0 reschedule requests.')->assertSuccessful();
     }
 
-    public function test_viewing_notifications_marks_them_read_per_administrator_without_reviewing_requests(): void
+    public function test_viewing_notifications_marks_them_read_per_chair_without_reviewing_requests(): void
     {
         $f = $this->fixture();
-        $this->actingAs($f['admin'], 'sanctum');
+        $chair = $this->user('Module Chair', $f['staff'][1]);
+        $f['assigned']->update(['chair_id' => $chair->staff_id]);
+        $this->actingAs($chair, 'sanctum');
         $record = \App\Models\ClassRescheduleRequest::create(['class_id' => $f['classes'][0]->id,
             'requested_by' => $f['lecturer']->id, 'original' => [], 'proposed' => [], 'reason' => 'Notification test']);
         $url = '/api/reschedule-request-notifications';
@@ -326,9 +330,12 @@ class RbacWorkflowTest extends TestCase
         $this->postJson($url.'/read', ['through_id' => $initial->json('data.latest_id')])->assertOk();
         $this->getJson($url)->assertOk()->assertJsonPath('data.unread_count', 0)->assertJsonPath('data.count', $count);
         $this->assertSame('pending', $record->fresh()->status);
-        $this->actingAs($this->user('System Admin'), 'sanctum');
+        $other = $this->user('Module Chair', $f['staff'][3]);
+        $f['assigned']->update(['chair_id' => $other->staff_id]);
+        $this->actingAs($other, 'sanctum');
         $this->assertGreaterThan(0, $this->getJson($url)->assertOk()->json('data.unread_count'));
-        $this->actingAs($f['admin'], 'sanctum');
+        $f['assigned']->update(['chair_id' => $chair->staff_id]);
+        $this->actingAs($chair, 'sanctum');
         $next = $record->replicate();
         $next->save();
         $this->getJson($url)->assertOk()->assertJsonPath('data.unread_count', 1);
@@ -338,7 +345,7 @@ class RbacWorkflowTest extends TestCase
         $this->postJson($url.'/read', ['through_id' => $next->id])->assertUnprocessable();
     }
 
-    public function test_only_current_module_chair_gets_requests_and_admin_can_intervene(): void
+    public function test_only_current_module_chair_gets_requests_and_can_review(): void
     {
         $f = $this->fixture();
         $chair = $this->user('Module Chair', $f['staff'][1]);
@@ -366,12 +373,15 @@ class RbacWorkflowTest extends TestCase
         $this->postJson($review, ['decision' => 'approved'])->assertForbidden();
         $this->postJson($review, ['decision' => 'rejected', 'review_note' => 'Wrong module'])->assertForbidden();
 
-        $this->actingAs($f['admin'], 'sanctum');
-        $this->assertNotContains($id, array_column($this->getJson($bell)->assertOk()->json('data.requests'), 'id'));
-        $this->assertContains($id, array_column($this->getJson($url)->assertOk()->json('data'), 'id'));
-        $chair->update(['is_active' => false]);
-        $this->assertContains($id, array_column($this->getJson($bell)->assertOk()->json('data.requests'), 'id'));
-        $chair->update(['is_active' => true]);
+        foreach ([$f['admin'], $this->user('Super Admin')] as $admin) {
+            $this->actingAs($admin, 'sanctum');
+            $this->getJson($url)->assertForbidden();
+            $this->getJson($bell)->assertForbidden();
+            $this->postJson($bell.'/read', ['through_id' => $id])->assertForbidden();
+            $this->postJson($review, ['decision' => 'approved'])->assertForbidden();
+            $this->postJson($review, ['decision' => 'rejected', 'review_note' => 'Override'])->assertForbidden();
+        }
+        $this->assertDatabaseHas('class_reschedule_requests', ['id' => $id, 'status' => 'pending']);
         $f['assigned']->update(['chair_id' => $other->staff_id]);
         $this->actingAs($chair, 'sanctum');
         $this->postJson($review, ['decision' => 'approved'])->assertForbidden();
@@ -384,9 +394,9 @@ class RbacWorkflowTest extends TestCase
         $this->getJson($bell)->assertJsonPath('data.requests.0.status', 'approved');
         $payload['class_date'] = '2098-06-12';
         $id = $this->postJson('/api/classes/'.$class->id.'/reschedule-requests', $payload)->assertCreated()->json('data.id');
-        $this->actingAs($f['admin'], 'sanctum');
-        $this->postJson($url.'/'.$id.'/review', ['decision' => 'rejected', 'review_note' => 'Emergency'])->assertOk();
-        $this->assertDatabaseHas('class_reschedule_requests', ['id' => $id, 'reviewed_by' => $f['admin']->id]);
+        $this->actingAs($other, 'sanctum');
+        $this->postJson($url.'/'.$id.'/review', ['decision' => 'rejected', 'review_note' => 'Scheduling conflict'])->assertOk();
+        $this->assertDatabaseHas('class_reschedule_requests', ['id' => $id, 'reviewed_by' => $other->id]);
     }
 
     public function test_chair_cannot_review_their_own_lecturer_request(): void
@@ -402,12 +412,9 @@ class RbacWorkflowTest extends TestCase
         $this->actingAs($actor, 'sanctum');
         $this->getJson('/api/reschedule-requests')->assertOk()->assertJsonCount(0, 'data');
         $this->postJson('/api/reschedule-requests/'.$record->id.'/review', ['decision' => 'approved'])->assertForbidden();
-        $this->actingAs($f['admin'], 'sanctum');
-        $alerts = $this->getJson('/api/reschedule-request-notifications')->assertOk();
-        $this->assertContains($record->id, array_column($alerts->json('data.requests'), 'id'));
     }
 
-    public function test_lecturer_rescheduling_without_a_chair_uses_admin_approval_and_preserves_the_published_timetable(): void
+    public function test_lecturer_rescheduling_requires_chair_approval_and_preserves_the_published_timetable(): void
     {
         $f = $this->fixture();
         $class = $f['classes'][0];
@@ -422,7 +429,9 @@ class RbacWorkflowTest extends TestCase
         $this->postJson($url, $payload)->assertUnprocessable();
         $review = '/api/reschedule-requests/'.$record.'/review';
         $this->postJson($review, ['decision' => 'approved'])->assertForbidden();
-        $this->actingAs($f['admin'], 'sanctum');
+        $chair = $this->user('Module Chair', $f['staff'][1]);
+        $f['assigned']->update(['chair_id' => $chair->staff_id]);
+        $this->actingAs($chair, 'sanctum');
         $notifications = $this->getJson('/api/reschedule-request-notifications')->assertOk();
         $pendingCount = $notifications->json('data.count');
         $this->assertContains($record, array_column($notifications->json('data.requests'), 'id'));
@@ -503,12 +512,14 @@ class RbacWorkflowTest extends TestCase
         $this->assertNotContains($class->id, $publicIds);
         $this->assertNotContains($unassigned->id, $publicIds);
 
-        $this->actingAs($f['admin'], 'sanctum');
+        $chair = $this->user('Module Chair', $f['staff'][1]);
+        $f['assigned']->update(['chair_id' => $chair->staff_id]);
+        $this->actingAs($chair, 'sanctum');
         $this->postJson($review, ['decision' => 'approved'])->assertOk();
         $this->assertSame('2098-06-11', $class->fresh()->class_date->format('Y-m-d'));
         $this->assertSame('draft', $class->fresh()->status);
         $this->assertSame(1, $class->histories()->count());
-        $this->assertDatabaseHas('class_reschedule_requests', ['id' => $requestId, 'status' => 'approved', 'reviewed_by' => $f['admin']->id]);
+        $this->assertDatabaseHas('class_reschedule_requests', ['id' => $requestId, 'status' => 'approved', 'reviewed_by' => $chair->id]);
         $publicIds = array_column($this->getJson('/api/public/classes?batch_module_id='.$f['assigned']->id)->assertOk()->json('data'), 'id');
         $this->assertNotContains($class->id, $publicIds);
     }
@@ -535,7 +546,9 @@ class RbacWorkflowTest extends TestCase
         $f['assigned']->update(['status' => 'draft']);
         $requestId = $this->postJson($url, $payload)->assertCreated()->json('data.id');
         $class->staff()->sync([$f['staff'][3]->id]);
-        $this->actingAs($f['admin'], 'sanctum');
+        $chair = $this->user('Module Chair', $f['staff'][1]);
+        $f['assigned']->update(['chair_id' => $chair->staff_id]);
+        $this->actingAs($chair, 'sanctum');
         $this->postJson('/api/reschedule-requests/'.$requestId.'/review', ['decision' => 'approved'])->assertUnprocessable();
         $this->assertDatabaseHas('class_reschedule_requests', ['id' => $requestId, 'status' => 'pending']);
         $this->assertSame('draft', $class->fresh()->status);

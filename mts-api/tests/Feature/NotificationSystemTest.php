@@ -274,14 +274,14 @@ class NotificationSystemTest extends TestCase
         $this->assertCount(2, $this->logs('representative_removed'));
     }
 
-    public function test_reschedule_request_emails_are_sent_only_after_admin_approval(): void
+    public function test_reschedule_request_emails_are_sent_only_after_chair_approval(): void
     {
         $this->actingAs($this->f['lecturer'], 'sanctum');
         $response = $this->postJson('/api/classes/'.$this->f['class']->id.'/reschedule-requests', [
             'class_date' => '2098-06-11', 'start_time' => '12:00', 'end_time' => '13:00', 'venue' => '', 'reason' => 'Approved teaching change',
         ])->assertCreated();
         $this->assertSame(0, NotificationEventRecord::where('event_key', 'class_rescheduled')->count());
-        $this->actingAs($this->f['admin'], 'sanctum');
+        $this->actingAs($this->f['chair'], 'sanctum');
         $this->postJson('/api/reschedule-requests/'.$response->json('data.id').'/review', ['decision' => 'approved'])->assertOk();
         $this->flushEvents();
         $this->assertCount(4, $this->logs('class_rescheduled'));

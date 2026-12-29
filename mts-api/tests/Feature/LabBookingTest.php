@@ -340,10 +340,16 @@ class LabBookingTest extends TestCase
             'class_date' => '2098-06-11', 'start_time' => '10:00', 'end_time' => '11:00',
             'venue' => 'Test laboratory 2', 'reason' => 'Teaching schedule change',
         ])->assertCreated()->json('data.id');
-        $this->actingAs($this->admin, 'sanctum');
+        $chairStaff = Staff::create(['first_name' => 'Lab', 'last_name' => 'Chair', 'staff_type' => 'permanent', 'is_active' => true]);
+        $chair = User::create(['username' => 'lab-chair', 'name' => 'Lab Chair', 'password' => 'test-password',
+            'role_id' => 4, 'staff_id' => $chairStaff->id, 'is_active' => true]);
+        BatchModule::findOrFail($this->payload['batch_module_id'])->update(['chair_id' => $chairStaff->id]);
+        $this->actingAs($chair, 'sanctum');
         $this->postJson('/api/reschedule-requests/'.$requestId.'/review', ['decision' => 'approved'])->assertOk();
-        $this->assertSame('2098-06-11', $this->reservations()->first()->reservation_date);
-        $this->assertSame('10:00:00', $this->reservations()->first()->start_time);
+        $this->actingAs($this->admin, 'sanctum');
+        $active = fn () => $this->shared()->where('res_source', 'T')->where('res_st', 1);
+        $this->assertSame('2098-06-11', $active()->sole()->res_date);
+        $this->assertSame('10:00:00', $active()->sole()->st_tm);
         $this->assertContains(2, $this->available());
         // A separate module without reschedule history can be hard-deleted.
         // The original module retains its historical request and reservation.
@@ -353,8 +359,8 @@ class LabBookingTest extends TestCase
         $other = $this->create(['batch_module_id' => $bm->id, 'laboratory_id' => 3]);
         $moduleId = $module->id;
         $this->deleteJson('/api/modules/'.$moduleId)->assertOk();
-        $this->assertSame(1, $this->reservations()->count());
-        $this->assertSame($id, $this->reservations()->first()->class_id);
+        $reference = ClassModel::findOrFail($id)->lab_class_reference;
+        $this->assertStringContainsString('[MTS:'.$reference.':', $active()->sole()->remarks);
         $this->assertNull(ClassModel::find($other));
     }
 
