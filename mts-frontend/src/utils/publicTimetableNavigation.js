@@ -1,3 +1,4 @@
+import { withPhase } from './moduleLabel.js'
 const labelForBatch = (batch) => batch?.batch_number != null ? `Batch ${batch.batch_number}` : batch?.code || 'Batch'
 
 export function timetableSidebarSections(directory) {
@@ -16,7 +17,7 @@ export function timetableSidebarSections(directory) {
       description: message || (!directory.batch_modules.length ? 'No active modules available.' : null),
       items: directory.batch_modules.map((item) => ({
         path: `/public/calendar?batch_module_id=${encodeURIComponent(item.id)}`,
-        label: `${labelForBatch(item.batch)} — ${item.module?.name || item.module?.code || 'Module'}`, icon: 'book',
+        label: `${withPhase(labelForBatch(item.batch), item.module)} — ${item.module?.name || item.module?.code || 'Module'}`, icon: 'book',
       })),
     },
   ]

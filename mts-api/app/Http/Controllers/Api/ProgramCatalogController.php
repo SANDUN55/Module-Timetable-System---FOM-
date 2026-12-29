@@ -60,10 +60,13 @@ class ProgramCatalogController extends Controller
         $ids = $programs->pluck('id');
         $caps = $this->access->capabilities($request->user());
         $staff = Staff::with('department:id,name');
-        if (! empty($caps['create'])) UserEligibility::staff($staff, 6);
+        if (! empty($caps['create'])) {
+            app(\App\Services\StaffDirectory::class)->refresh();
+            UserEligibility::staff($staff, 6);
+        }
         else $staff->whereIn('id', \App\Models\ExternalSessionLecturer::whereHas('session', fn ($s) => $this->access->sessions($s, $request->user()))->select('staff_id'));
         foreach (preg_split('/\s+/', trim($data['staff_search'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $term) {
-            $staff->where(fn ($q) => $q->where('first_name', 'like', "%{$term}%")->orWhere('last_name', 'like', "%{$term}%")->orWhere('staff_code', 'like', "%{$term}%"));
+            $staff->where(fn ($q) => $q->where('first_name', 'like', "%{$term}%")->orWhere('last_name', 'like', "%{$term}%")->orWhere('designation', 'like', "%{$term}%")->orWhere('staff_code', 'like', "%{$term}%"));
         }
         $people = $staff->orderBy('last_name')->orderBy('id')->skip((($data['staff_page'] ?? 1) - 1) * 50)->limit(51)
             ->get(['id', 'title', 'first_name', 'last_name', 'staff_code', 'department_id', 'designation']);

@@ -86,6 +86,11 @@ async function run() {
   }
   for(const group of [false,true]) {
     await openForm(group)
+    if (group) {
+      await field('#group-count', '30')
+      assert.equal(await evaluate("document.querySelectorAll('.class-schedule-table tbody tr').length"), 30)
+      assert(await evaluate("document.querySelector('[aria-label=\"Increase number of groups\"]').disabled"))
+    }
     const before=creates.length
     for (const topic of ['', '   ']) {
       await field('#class-topic', topic)
@@ -97,7 +102,7 @@ async function run() {
     await burst()
     assert.equal(creates.length,before+1,'Rapid repeated submissions sent duplicate class requests')
     assert(await evaluate("document.querySelector('.class-form [type=submit]').disabled"),'Submit not disabled during request')
-    if(group)assert.equal(creates.at(-1).body.groups.length,2,'Groups were lost')
+    if(group)assert.equal(creates.at(-1).body.groups.length,30,'Groups were lost')
     delayCalendar=true
     await fulfill(creates.at(-1).requestId,{success:true,data:[],message:'Created'},201)
     await until("location.pathname==='/timetable' && !document.querySelector('.class-form')")

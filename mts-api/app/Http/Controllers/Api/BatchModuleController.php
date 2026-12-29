@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BatchModule;
 use App\Models\BatchRepresentative;
+use App\Services\StaffProvisioning;
 use App\Support\ClassAccess;
 use App\Support\RolePolicy;
 use App\Support\UserEligibility;
@@ -17,10 +18,16 @@ class BatchModuleController extends Controller
     public function syncManagers(Request $request, BatchModule $batchModule)
     {
         abort_unless(RolePolicy::isAdmin($request->user()) || $this->isAssignedConvener($request->user(), $batchModule), 403, 'Only administrators or the assigned convener can manage timetable managers.');
-        $data = $request->validate(['manager_ids' => ['required', 'array', 'min:1', 'max:2'], 'manager_ids.*' => ['required', 'integer', 'distinct', 'exists:staff,id', UserEligibility::staffRule(5)]]);
+        $data = $request->validate([
+            'manager_ids' => ['required', 'array', 'list', 'min:1', 'max:2'],
+            'manager_ids.*' => ['required', 'integer', 'distinct', 'exists:staff,id',
+                UserEligibility::staffRule(RolePolicy::TIMETABLE_MANAGER, [$batchModule->co_chair_id, $batchModule->second_manager_id])],
+        ]);
         DB::transaction(function () use ($batchModule, $data) {
             $locked = BatchModule::lockForUpdate()->findOrFail($batchModule->id);
-            $locked->update(['co_chair_id' => $data['manager_ids'][0] ?? null, 'second_manager_id' => $data['manager_ids'][1] ?? null]);
+            $changes = ['co_chair_id' => $data['manager_ids'][0] ?? null, 'second_manager_id' => $data['manager_ids'][1] ?? null];
+            app(StaffProvisioning::class)->assign($changes, $locked);
+            $locked->update($changes);
         });
 
         return response()->json(['success' => true, 'message' => 'Timetable managers updated.', 'data' => $batchModule->fresh(['batch', 'module', 'chair'])]);
@@ -30,7 +37,7 @@ class BatchModuleController extends Controller
     {
         return $user->hasRole('Module Chair')
             && $user->staff_id
-            && (int) $batchModule->chair_id === (int) $user->staff_id;
+            && $batchModule->hasChair($user->staff_id);
     }
 
     private function isOwner($user, BatchModule $batchModule): bool
@@ -48,20 +55,20 @@ class BatchModuleController extends Controller
         $query = BatchModule::with([
             'batch',
             'module',
-            'chair.department',
+            'chair.department', 'deputyChair',
             'coChair',
             'representatives',
         ]);
         if ($request->boolean('manager_assignments')) {
             $query->select(['id', 'batch_id', 'module_id', 'co_chair_id', 'second_manager_id'])
-                ->without(['chair', 'chair.department', 'representatives'])
-                ->with(['batch:id,code,batch_number', 'module:id,name,code',
+                ->without(['chair', 'chair.department', 'deputyChair', 'representatives'])
+                ->with(['batch:id,code,batch_number', 'module:id,name,code,phase_id',
                     'coChair:id,title,first_name,last_name,is_active', 'secondManager:id,title,first_name,last_name,is_active']);
         }
         if ($request->boolean('representative_assignments')) {
             $query->select(['id', 'batch_id', 'module_id'])
-                ->without(['chair', 'chair.department', 'coChair', 'secondManager'])
-                ->with(['batch:id,code,batch_number', 'module:id,name,code',
+                ->without(['chair', 'chair.department', 'deputyChair', 'coChair', 'secondManager'])
+                ->with(['batch:id,code,batch_number', 'module:id,name,code,phase_id',
                     'representatives:batch_representatives.id,batch_id,name,student_id,is_active']);
         }
 
@@ -110,6 +117,7 @@ class BatchModuleController extends Controller
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'chair_id' => ['required', 'integer', 'exists:staff,id', UserEligibility::staffRule(4)],
+            'deputy_chair_id' => ['nullable', 'integer', 'exists:staff,id', UserEligibility::staffRule(4)],
             'co_chair_id' => ['required', 'integer', 'exists:staff,id', UserEligibility::staffRule(5)],
             'status' => ['nullable', 'in:draft,tentative,published,confirmed,completed'],
             'published_at' => ['nullable', 'date'],
@@ -123,6 +131,7 @@ class BatchModuleController extends Controller
                 abort(403, 'Your account must be linked to a staff record to create an assignment.');
             }
             $validated['chair_id'] = $user->staff_id;
+            unset($validated['deputy_chair_id']);
         }
 
         $validated['status'] = $validated['status'] ?? 'draft';
@@ -150,6 +159,7 @@ class BatchModuleController extends Controller
 
         try {
             $batchModule = DB::transaction(function () use ($validated, $repIds) {
+                app(StaffProvisioning::class)->assign($validated);
                 $batchModule = BatchModule::create($validated);
 
                 if (! empty($repIds)) {
@@ -168,13 +178,15 @@ class BatchModuleController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Batch module created successfully.',
-                'data' => $batchModule->load(['batch', 'module', 'chair', 'coChair', 'representatives']),
+                'data' => $batchModule->load(['batch', 'module', 'chair', 'deputyChair', 'coChair', 'representatives']),
             ], 201);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
+            report($e);
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to create batch module.',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -194,7 +206,7 @@ class BatchModuleController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $batchModule->load(['batch', 'module', 'chair', 'coChair', 'representatives']),
+            'data' => $batchModule->load(['batch', 'module', 'chair', 'deputyChair', 'coChair', 'representatives']),
         ]);
     }
 
@@ -226,6 +238,7 @@ class BatchModuleController extends Controller
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'chair_id' => ['sometimes', 'required', 'integer', 'exists:staff,id', UserEligibility::staffRule(4, [$batchModule->chair_id])],
+            'deputy_chair_id' => ['sometimes', 'nullable', 'integer', 'exists:staff,id', UserEligibility::staffRule(4, [$batchModule->deputy_chair_id])],
             'co_chair_id' => ['sometimes', 'required', 'integer', 'exists:staff,id', UserEligibility::staffRule(5, [$batchModule->co_chair_id])],
             'status' => ['nullable', 'in:draft,tentative,published,confirmed'],
             'published_at' => ['nullable', 'date'],
@@ -235,7 +248,7 @@ class BatchModuleController extends Controller
         ]);
 
         if (! $this->canManageAssignments($user)) {
-            unset($validated['chair_id']);
+            unset($validated['chair_id'], $validated['deputy_chair_id']);
         }
 
         if (isset($validated['status']) && $validated['status'] === 'completed') {
@@ -272,6 +285,8 @@ class BatchModuleController extends Controller
 
         try {
             DB::transaction(function () use ($batchModule, $validated, $repIds) {
+                $batchModule = BatchModule::lockForUpdate()->findOrFail($batchModule->id);
+                app(StaffProvisioning::class)->assign($validated, $batchModule);
                 $batchModule->update($validated);
                 if ($batchModule->co_chair_id && (int) $batchModule->co_chair_id === (int) $batchModule->second_manager_id) {
                     $batchModule->update(['second_manager_id' => null]);
@@ -291,13 +306,15 @@ class BatchModuleController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Batch module updated successfully.',
-                'data' => $batchModule->fresh()->load(['batch', 'module', 'chair', 'coChair', 'representatives']),
+                'data' => $batchModule->fresh()->load(['batch', 'module', 'chair', 'deputyChair', 'coChair', 'representatives']),
             ]);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
+            report($e);
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to update batch module.',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -366,7 +383,7 @@ class BatchModuleController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Timetable published successfully.',
-            'data' => $batchModule->fresh()->load(['batch', 'module', 'chair', 'coChair', 'representatives']),
+            'data' => $batchModule->fresh()->load(['batch', 'module', 'chair', 'deputyChair', 'coChair', 'representatives']),
         ]);
     }
 
@@ -399,7 +416,7 @@ class BatchModuleController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Timetable confirmed successfully.',
-            'data' => $batchModule->fresh()->load(['batch', 'module', 'chair', 'coChair', 'representatives']),
+            'data' => $batchModule->fresh()->load(['batch', 'module', 'chair', 'deputyChair', 'coChair', 'representatives']),
         ]);
     }
 
@@ -431,7 +448,7 @@ class BatchModuleController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Batch module marked as completed. No further changes or class additions are allowed.',
-            'data' => $batchModule->fresh()->load(['batch', 'module', 'chair', 'coChair', 'representatives']),
+            'data' => $batchModule->fresh()->load(['batch', 'module', 'chair', 'deputyChair', 'coChair', 'representatives']),
         ]);
     }
 
@@ -500,6 +517,7 @@ class BatchModuleController extends Controller
                 'batch',
                 'module',
                 'chair',
+                'deputyChair',
                 'coChair',
                 'representatives',
             ]),

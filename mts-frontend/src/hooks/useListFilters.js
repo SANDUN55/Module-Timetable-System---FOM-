@@ -1,8 +1,9 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import { useCallback, useState } from 'react'
 
 const active = { label: 'Status', get: (item) => item.is_active === false || item.is_active === 0 ? 'disabled' : 'active', name: (item) => item.is_active === false || item.is_active === 0 ? 'Disabled' : 'Active' }
 const batch = { label: 'Batch', get: (item) => item.batch_id || item.batch?.id, name: (item) => `Batch ${item.batch?.batch_number || item.batch?.code || item.batch_id}` }
-const module = { label: 'Module', get: (item) => item.module_id || item.module?.id, name: (item) => item.module?.code || item.module?.name }
+const module = { label: 'Module', get: (item) => item.module_id || item.module?.id, name: (item) => withPhase(item.module?.code || item.module?.name, item.module) }
 const presets = {
   users: [{ label: 'Role', get: (item) => (item.roles?.length ? item.roles : [item.role]).filter(Boolean).map((role) => role.id), name: (item) => (item.roles?.length ? item.roles : [item.role]).filter(Boolean).map((role) => role.name) }, { label: 'Authentication', get: (item) => item.user_auth || 'm', name: (item) => item.user_auth === 'l' ? 'External' : 'Local' }, active],
   modules: [{ label: 'Phase', get: (item) => item.phase_id || item.phase?.id, name: (item) => item.phase?.name }, { label: 'Strand', get: (item) => item.strand_id || item.strand?.id, name: (item) => item.strand?.name }, active],

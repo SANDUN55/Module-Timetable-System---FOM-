@@ -20,9 +20,9 @@ const row = (topic) => `[...document.querySelectorAll('main tbody tr')].find(row
 async function field(selector, value) {
   await evaluate(`(() => { const input=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event('input',{bubbles:true})) })()`)
 }
-async function confirm() {
+async function confirm(action) {
   await until("Boolean(document.querySelector('.ui-confirm-card'))")
-  await evaluate("[...document.querySelectorAll('.ui-confirm-card button')].find(button=>button.textContent.trim()==='Confirm').click()")
+  await evaluate(`[...document.querySelectorAll('.ui-confirm-card button')].find(button=>button.textContent.trim()===${JSON.stringify(action)}).click()`)
 }
 
 async function run() {
@@ -88,10 +88,10 @@ async function run() {
       await until(`location.pathname==='/tentative-timetable' && ${row('Draft to update')}?.textContent.includes('13:00')`)
       assert.equal(await evaluate(`${row('Draft to update')}.querySelector('button[title="Publish class"]').disabled`), false)
       await evaluate(`${row('Draft to update')}.querySelector('button[title="Publish class"]').click()`)
-      await confirm()
+      await confirm('Publish')
       await until(`!${row('Draft to update')}`)
       await evaluate(`${row('Draft to remove')}.querySelector('button[title="Delete draft class"]').click()`)
-      await confirm()
+      await confirm('Delete')
       await until(`!${row('Draft to remove')}`)
       assert.deepEqual(mutations.map(({ method, route }) => ({ method, route })), [
         { method: 'PUT', route: '/classes/1' }, { method: 'POST', route: '/classes/1/publish' }, { method: 'DELETE', route: '/classes/2' }])

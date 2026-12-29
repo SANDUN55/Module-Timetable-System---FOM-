@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Module extends Model
 {
+    protected $with = ['phase:id,code,name'];
+
     protected $fillable = [
         'code',
         'name',

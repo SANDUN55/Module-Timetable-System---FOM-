@@ -6,6 +6,8 @@ export default function TimetableIcon({ name = 'calendar', className = 'h-5 w-5'
     book: <><path d="M12 6c-3-2-6-2-9-1v15c3-1 6-1 9 1m0-15c3-2 6-2 9-1v15c-3-1-6-1-9 1V6Z" /><path d="M6 9h3m6 0h3" /></>,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     lock: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>,
+    publish: <path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />,
+    restore: <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" />,
     trash: <><path d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6m4-6v6" /></>,
     arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
     back: <path d="M19 12H5m5-5-5 5 5 5" />,

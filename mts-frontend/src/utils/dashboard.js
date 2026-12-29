@@ -1,3 +1,4 @@
+import { withPhase } from './moduleLabel.js'
 import { classTime, dateKey } from './timetable.js'
 import { classTiming, timetableClassDate, timetableDate } from './publicClassSchedule.js'
 
@@ -110,7 +111,7 @@ export function dashboardClassLabel(item) {
   const batch = assignment?.batch
   return {
     title: item.topic || assignment?.module?.name || 'Class',
-    module: assignment?.module?.name || assignment?.module?.code || 'Module',
+    module: withPhase(assignment?.module?.name || assignment?.module?.code || 'Module', assignment?.module),
     batch: batch?.batch_number != null ? `Batch ${batch.batch_number}` : batch?.code || 'Batch',
     time: classTime(item.start_time) || 'Time TBA',
   }

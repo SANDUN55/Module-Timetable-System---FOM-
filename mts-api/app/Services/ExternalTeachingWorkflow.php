@@ -30,7 +30,10 @@ class ExternalTeachingWorkflow
             $before = $id ? $this->snapshot($session) : null;
             $minutes = $this->hours->minutes($data['start_time'], $data['end_time'], $data['break_minutes'] ?? 0);
             $data['allocations'] = $this->hours->fullAllocations($data['allocations'], $minutes);
-            Staff::whereIn('id', array_column($data['allocations'], 'staff_id'))->orderBy('id')->lockForUpdate()->get();
+            $staffIds = array_column($data['allocations'], 'staff_id');
+            Staff::whereIn('id', $staffIds)->orderBy('id')->lockForUpdate()->get();
+            $existing = $id ? $session->allocations()->pluck('staff_id')->all() : [];
+            app(StaffProvisioning::class)->lecturers(array_diff($staffIds, $existing), true);
             $key = hash('sha256', implode('|', [$program->id, $data['program_module_id'], $data['program_batch_id'], $data['teaching_date'], $data['start_time'], $data['end_time']]));
             if (ExternalTeachingSession::where('duplicate_key', $key)->when($id, fn ($q) => $q->where('id', '!=', $id))->lockForUpdate()->first()) {
                 throw ValidationException::withMessages(['duplicate' => 'This programme, module, batch and teaching time already have a session. Edit the existing session.']);

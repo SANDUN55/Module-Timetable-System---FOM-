@@ -24,7 +24,8 @@ class LecturerHoursController extends Controller
 
     public function options(Request $request, TeachingHoursReport $report)
     {
-        return response()->json(['data' => $report->options($request->user())]);
+        $fresh = app(\App\Services\StaffDirectory::class)->refresh();
+        return response()->json(['data' => $report->options($request->user()), 'directory_stale' => !$fresh]);
     }
 
     public function export(Request $request, TeachingHoursReport $report, TeachingHoursExport $export)

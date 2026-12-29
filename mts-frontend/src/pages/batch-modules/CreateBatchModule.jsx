@@ -1,3 +1,4 @@
+import { moduleLabel } from '../../utils/moduleLabel.js'
 import { getStaffOptions } from '../../api/staffOptions'
 import StaffSelect from '../../components/StaffSelect'
 import Select from '../../components/ui/Select'
@@ -33,6 +34,7 @@ function CreateBatchModule() {
     start_date: '',
     end_date: '',
     chair_id: '',
+    deputy_chair_id: '',
     co_chair_id: '',
     status: 'draft',
     representative_ids: [],
@@ -115,6 +117,7 @@ function CreateBatchModule() {
         start_date: form.start_date,
         end_date: form.end_date,
         chair_id: form.chair_id ? Number(form.chair_id) : null,
+        deputy_chair_id: Number(form.deputy_chair_id) || null,
         co_chair_id: form.co_chair_id ? Number(form.co_chair_id) : null,
         status: 'draft',
         ...(!isDean ? { representative_ids: form.representative_ids } : {}),
@@ -200,7 +203,7 @@ function CreateBatchModule() {
                 <option value="">Select module</option>
                 {modules.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.code ? `${m.code} – ${m.name}` : m.name || `Module #${m.id}`}
+                    {moduleLabel(m)}
                   </option>
                 ))}
               </Select>
@@ -255,6 +258,13 @@ function CreateBatchModule() {
                  staffList={staff.filter((person) => person.eligible_roles?.includes(4))} placeholder="Select convener" />
               </div>
             )}
+
+            {isAdmin && <div>
+              <label htmlFor="deputy-chair" className="block text-sm font-medium mb-1">Module Co-Chair</label>
+              <StaffSelect id="deputy-chair" name="deputy_chair_id" value={form.deputy_chair_id}
+                disabled={loading || saving} onChange={handleChange} placeholder="No co-chair"
+                staffList={staff.filter((person) => person.eligible_roles?.includes(4))} />
+            </div>}
 
             {/* Timetable manager */}
             <div>

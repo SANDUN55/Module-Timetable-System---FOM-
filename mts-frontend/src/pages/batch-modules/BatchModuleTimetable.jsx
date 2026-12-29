@@ -1,10 +1,11 @@
+import { withPhase } from '../../utils/moduleLabel.js'
 import Table from '../../components/ui/Table'
 import EmptyState from '../../components/ui/EmptyState'
 import { LoadingPanel } from '../../components/ui/Skeleton'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import ActionIcon from '../../components/ui/ActionIcon'
-import { useFeedbackState, confirmAction } from '../../utils/feedback'
+import { useFeedbackState, confirmClassDeletion, confirmPostponement } from '../../utils/feedback'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import api from '../../api/axios'
@@ -51,7 +52,7 @@ function BatchModuleTimetable() {
 
   const changeClass = async (item, action) => {
     if (busyId !== null || !canEditClass(user, item)) return
-    if (!await confirmAction(action === 'delete' ? 'Delete this class?' : 'Postpone this class? It will disappear from the published calendar.')) return
+    if (!await (action === 'delete' ? confirmClassDeletion(item.topic) : confirmPostponement())) return
     setBusyId(item.id)
     try {
       if (action === 'delete') await api.delete(`/classes/${item.id}`)
@@ -74,7 +75,7 @@ function BatchModuleTimetable() {
                 {batchModule?.batch?.batch_number ?? '-'} · {batchModule?.module?.code || `Module #${batchModule?.module_id || ''}`}
               </h1>
               <p className="mt-1 break-words text-sm text-slate-500">
-                {batchModule?.module?.name || 'Classes assigned to this batch module'}
+                {withPhase(batchModule?.module?.name || 'Classes assigned to this batch module', batchModule?.module)}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

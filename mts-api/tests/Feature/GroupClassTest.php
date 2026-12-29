@@ -33,7 +33,12 @@ class GroupClassTest extends TestCase
             $invalid = $payload;
             $invalid['groups'][1]['end_time'] = '10:00';
             $this->postJson('/api/classes', $invalid)->assertUnprocessable()->assertJsonValidationErrors('groups.1.end_time');
-            $invalid['groups'] = array_fill(0, 11, $group);
+            $invalid = $payload;
+            $invalid['groups'] = array_map(fn ($number) => array_replace($group, [
+                'group_name' => "Group $number", 'venue' => "Room $number", 'staff_ids' => [],
+            ]), range(1, 31));
+            $atLimit = $invalid;
+            array_pop($atLimit['groups']);
             $this->postJson('/api/classes', $invalid)->assertUnprocessable()->assertJsonValidationErrors('groups');
             $invalid['groups'] = [];
             $this->postJson('/api/classes', $invalid)->assertUnprocessable();
@@ -43,6 +48,7 @@ class GroupClassTest extends TestCase
             $invalid['groups'] = [$group, $group];
             $this->postJson('/api/classes', $invalid)->assertUnprocessable()->assertJsonValidationErrors('groups.0.group_name');
             $this->assertSame($count, ClassModel::where('batch_module_id', $bm->id)->count());
+            $this->postJson('/api/classes', $atLimit)->assertCreated()->assertJsonCount(30, 'data');
             unset($payload['groups']);
             $this->postJson('/api/classes', array_merge($payload, $group))->assertCreated()->assertJsonPath('data.topic', 'Shared topic');
         } finally {

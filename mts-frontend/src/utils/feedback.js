@@ -25,6 +25,16 @@ export function confirmAction(message, options = {}) {
 }
 
 
+export function confirmClassDeletion(topic) {
+  return confirmAction(topic || 'This action cannot be undone.', { title: 'Delete class?', action: 'Delete', icon: 'trash' })
+}
+
+export function confirmPostponement(topic) {
+  return confirmAction(topic ? `${topic} will be hidden from the published timetable.` : 'This class will be hidden from the published timetable.', {
+    title: 'Postpone class?', action: 'Postpone', icon: 'clock',
+  })
+}
+
 export function registerFeedback(receive, handler) {
   subscribers.add(receive)
   confirmationHandler = handler

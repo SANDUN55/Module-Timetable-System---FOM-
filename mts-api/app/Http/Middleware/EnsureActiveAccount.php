@@ -10,7 +10,7 @@ class EnsureActiveAccount
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user()?->is_active) {
+        if (!$request->user()?->canAuthenticate()) {
             return response()->json([
                 'success' => false,
                 'code' => 'ACCOUNT_INACTIVE',

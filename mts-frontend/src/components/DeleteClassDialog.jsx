@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import { useEffect, useId, useRef } from 'react'
 import Button from './ui/Button'
 import TimetableIcon from './ui/TimetableIcon'
@@ -43,7 +44,7 @@ export default function DeleteClassDialog({ classItem, onCancel, onConfirm, busy
     </header>
     <div className="delete-class-body">
       <div className="delete-class-summary">
-        <p className="delete-class-module">{[module?.code || classItem.module_code, batchLabel(classItem.batch_module?.batch), classItem.group_name].filter(Boolean).join(' · ')}</p>
+        <p className="delete-class-module">{[withPhase(module?.code || classItem.module_code, module), batchLabel(classItem.batch_module?.batch), classItem.group_name].filter(Boolean).join(' · ')}</p>
         <p className="delete-class-topic">{classItem.topic || 'Untitled class'}</p>
         <div className="delete-class-schedule">
           <span><TimetableIcon name="calendar" />{formatClassDate(date, true)}</span>

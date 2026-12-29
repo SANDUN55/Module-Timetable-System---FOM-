@@ -1,3 +1,4 @@
+import { moduleLabel, withPhase } from '../utils/moduleLabel.js'
 import { getStaffOptions } from '../api/staffOptions'
 import BatchModuleRepresentatives from '../components/BatchModuleRepresentatives'
 import { paginateItems } from '../utils/pagination'
@@ -112,6 +113,7 @@ function BatchModules() {
     start_date: '',
     end_date: '',
     chair_id: '',
+    deputy_chair_id: '',
     co_chair_id: '',
     status: 'draft',
     representative_ids: [],
@@ -134,6 +136,7 @@ function BatchModules() {
     start_date: '',
     end_date: '',
     chair_id: '',
+    deputy_chair_id: '',
     co_chair_id: '',
     representative_ids: [],
   })
@@ -205,6 +208,7 @@ function BatchModules() {
       start_date: '',
       end_date: '',
       chair_id: !canManageAssignment && user?.staff?.id ? String(user.staff.id) : '',
+      deputy_chair_id: '',
       co_chair_id: '',
       representative_ids: [],
     })
@@ -282,6 +286,7 @@ function BatchModules() {
         start_date: createForm.start_date,
         end_date: createForm.end_date,
         chair_id: createForm.chair_id ? Number(createForm.chair_id) : null,
+        deputy_chair_id: Number(createForm.deputy_chair_id) || null,
         co_chair_id: createForm.co_chair_id ? Number(createForm.co_chair_id) : null,
         status: 'draft',
         ...(!isDean ? { representative_ids: createForm.representative_ids } : {}),
@@ -316,6 +321,7 @@ function BatchModules() {
       start_date: String(item.start_date || '').slice(0, 10),
       end_date: String(item.end_date || '').slice(0, 10),
       chair_id: item.chair_id || '',
+      deputy_chair_id: item.deputy_chair_id || '',
       co_chair_id: item.co_chair_id || item.coChair?.id || item.co_chair?.id || '',
       status: item.status || 'draft',
       representative_ids: (item.representatives || []).map((rep) => Number(rep.id)),
@@ -368,6 +374,7 @@ function BatchModules() {
         start_date: editForm.start_date || null,
         end_date: editForm.end_date || null,
         chair_id: editForm.chair_id ? Number(editForm.chair_id) : null,
+        deputy_chair_id: Number(editForm.deputy_chair_id) || null,
         co_chair_id: editForm.co_chair_id ? Number(editForm.co_chair_id) : null,
         ...(!isDean ? { status: editForm.status } : {}),
         ...(!isDean ? { representative_ids: editForm.representative_ids } : {}),
@@ -475,7 +482,9 @@ function BatchModules() {
       item.batch?.batch_number,
       item.module?.code,
       item.module?.name,
+      item.module?.phase?.name,
       chairName,
+      item.deputy_chair?.first_name, item.deputy_chair?.last_name,
       item.start_date,
       item.end_date,
       normalizeStatus(item.status),
@@ -623,7 +632,7 @@ function BatchModules() {
                             </div>
 
                             <div className="mt-1 text-xs text-slate-500">
-                              {item.module?.name || '-'}
+                              {withPhase(item.module?.name || '-', item.module)}
                             </div>
                           </td>
 
@@ -637,6 +646,9 @@ function BatchModules() {
                                     item.chair.last_name || ''
                                   }`.trim()
                                 : '-'}
+                              {item.deputy_chair && <div className="mt-1 text-xs text-slate-500">
+                                Co-chair { [item.deputy_chair.title, item.deputy_chair.first_name, item.deputy_chair.last_name].filter(Boolean).join(' ') }
+                              </div>}
                             </td>
                           )}
 
@@ -829,7 +841,7 @@ function BatchModules() {
                       <option value="">Select module</option>
                       {(editOptions?.modules || []).filter((module) => module.is_active === true || module.is_active === 1 || module.is_active === '1').map((module) => (
                         <option key={module.id} value={module.id}>
-                          {module.code ? `${module.code} - ${module.name}` : module.name || `Module #${module.id}`}
+                          {moduleLabel(module)}
                         </option>
                       ))}
                     </Select>
@@ -876,6 +888,15 @@ function BatchModules() {
                       placeholder="Select convener"
                     />
                   )}
+                  {canManageAssignment && <StaffSearchSelect
+                    id="create-deputy-chair-id"
+                    label="Module Co-Chair"
+                    value={createForm.deputy_chair_id}
+                    options={(editOptions?.staff || []).filter((person) => person.eligible_roles?.includes(4))}
+                    onChange={(value) => setCreateForm((current) => ({ ...current, deputy_chair_id: value }))}
+                    disabled={createSaving}
+                    placeholder="No co-chair"
+                  />}
                   <StaffSearchSelect
                     id="create-co-chair-id"
                     label="Timetable Manager"
@@ -1024,7 +1045,7 @@ function BatchModules() {
                       <option value="">Select module</option>
                       {(editOptions?.modules || []).map((module) => (
                         <option key={module.id} value={module.id}>
-                          {module.code ? `${module.code} - ${module.name}` : module.name || `Module #${module.id}`}
+                          {moduleLabel(module)}
                         </option>
                       ))}
                     </Select>
@@ -1064,6 +1085,16 @@ function BatchModules() {
                     disabled={editSaving}
                     placeholder="Select convener"
                   />
+                  {canManageAssignment && <StaffSearchSelect
+                    id="edit-deputy-chair-id"
+                    label="Module Co-Chair"
+                    value={editForm.deputy_chair_id}
+                    retainedStaff={editTarget?.deputy_chair}
+                    options={(editOptions?.staff || []).filter((person) => person.eligible_roles?.includes(4))}
+                    onChange={(value) => setEditForm((current) => ({ ...current, deputy_chair_id: value }))}
+                    disabled={editSaving}
+                    placeholder="No co-chair"
+                  />}
                   <StaffSearchSelect
                     id="edit-co-chair-id"
                     retainedStaff={editTarget?.co_chair || editTarget?.coChair}

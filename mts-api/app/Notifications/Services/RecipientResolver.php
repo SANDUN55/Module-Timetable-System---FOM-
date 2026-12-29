@@ -35,7 +35,8 @@ class RecipientResolver
         })->get();
 
         return [
-            'module_chair' => array_values(array_filter([$module->chair_id ? $this->staffContact((int) $module->chair_id, 4) : null])),
+            'module_chair' => collect([$module->chair_id, $module->deputy_chair_id])->filter()->unique()
+                ->map(fn ($id) => $this->staffContact((int) $id, 4))->filter()->values()->all(),
             'timetable_managers' => collect([$module->co_chair_id, $module->second_manager_id])->filter()->unique()
                 ->map(fn ($id) => $this->staffContact((int) $id, 5))->filter()->values()->all(),
             'representatives' => $module->representatives->map(fn ($rep) => $this->contact($rep->user, $rep->name, $rep->email, 7, $rep->is_active && (int) $rep->batch_id === (int) $module->batch_id))->all(),

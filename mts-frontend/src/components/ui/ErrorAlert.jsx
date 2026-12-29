@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 export default function ErrorAlert({ message, autoFocus = true, className = '' }) {
   const alertRef = useRef(null)
 
-  useEffect(() => {
-    if (message && autoFocus) alertRef.current?.focus()
+  useLayoutEffect(() => {
+    if (!message || !autoFocus) return
+    alertRef.current?.focus({ preventScroll: true })
+    alertRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
   }, [message, autoFocus])
 
   if (!message) return null

@@ -139,7 +139,7 @@ async function run() {
       assert.equal(mutations.length, 0, 'Cancelling caused a mutation')
       await clickText('Postpone class', "document.querySelector('dialog')")
       await until("Boolean(document.querySelector('.ui-confirm-card'))")
-      await clickConfirmation('Confirm')
+      await clickConfirmation('Postpone')
       await until("!document.querySelector('.calendar-class-dialog') && !document.querySelector('.ui-confirm-card')")
       assert.deepEqual(mutations.pop(), { route: '/classes/1/postpone', method: 'POST' })
       await until("!document.querySelector('.timetable-page-controls button:disabled')")
@@ -151,7 +151,7 @@ async function run() {
       await open()
       await clickText('Delete class', "document.querySelector('dialog')")
       await until("Boolean(document.querySelector('.ui-confirm-card'))")
-      await clickConfirmation('Confirm')
+      await clickConfirmation('Delete')
       await until("!document.querySelector('.calendar-class-dialog') && !document.querySelector('.ui-confirm-card')")
       assert.deepEqual(mutations.pop(), { route: '/classes/1', method: 'DELETE' })
       currentStatus = 'conducted'

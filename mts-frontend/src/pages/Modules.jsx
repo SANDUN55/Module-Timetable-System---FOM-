@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import { paginateItems, pageNumbers } from '../utils/pagination'
 import { EditIcon, DeleteIcon, PlusIcon, RefreshIcon, AlertIcon, WarningIcon } from '../components/icons/ManagementIcons'
 import Select from '../components/ui/Select'
@@ -327,8 +328,8 @@ function Modules() {
         module,
         title: isActive ? 'Disable Module' : 'Enable Module',
         message: isActive
-          ? `Are you sure you want to disable "${module.name}"?`
-          : `Are you sure you want to enable "${module.name}"?`,
+          ? `Are you sure you want to disable "${withPhase(module.name, module)}"?`
+          : `Are you sure you want to enable "${withPhase(module.name, module)}"?`,
       })
     }
   }

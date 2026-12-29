@@ -54,7 +54,7 @@ class ClassRescheduleRequestController extends Controller
                 ->where('key', 'like', 'reschedule_result_read:%')->pluck('value')->map(fn ($id) => (int) $id)->all();
             $unreadIds = (clone $query)->whereNotIn('id', $readIds)->pluck('id');
             $items = (clone $query)->with(['classRecord:id,topic,batch_module_id',
-                'classRecord.batchModule:id,module_id', 'classRecord.batchModule.module:id,name'])
+                'classRecord.batchModule:id,module_id', 'classRecord.batchModule.module:id,name,phase_id'])
                 ->orderByDesc('updated_at')->orderByDesc('id')->limit(5)->get(['id', 'class_id', 'status', 'review_note', 'updated_at', 'created_at']);
             $items->each(fn ($item) => $item->setAttribute('is_unread', $unreadIds->contains($item->id)));
 
@@ -71,7 +71,7 @@ class ClassRescheduleRequestController extends Controller
             'seen_id' => $seen,
             'latest_id' => (int) (clone $pending)->max('id'),
             'requests' => $pending->with(['classRecord:id,topic,batch_module_id',
-                'classRecord.batchModule:id,module_id', 'classRecord.batchModule.module:id,name', 'requester'])
+                'classRecord.batchModule:id,module_id', 'classRecord.batchModule.module:id,name,phase_id', 'requester'])
                 ->latest()->limit(5)->get(['id', 'class_id', 'requested_by', 'created_at']),
         ]]);
     }

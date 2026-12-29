@@ -31,7 +31,7 @@ final class ClassValidationRules
         return [
             'batch_module_id' => ['required', 'integer', 'exists:batch_module,id'],
             ...self::details('required'),
-            'groups' => ['sometimes', 'array', 'min:1', 'max:10'],
+            'groups' => ['sometimes', 'array', 'min:1', 'max:30'],
             'groups.*' => ['required', 'array:group_name,class_date,start_time,end_time,venue,laboratory_id,staff_ids'],
             'groups.*.group_name' => ['required', 'string', 'max:255', 'distinct:ignore_case'],
             'groups.*.class_date' => self::date('required'),

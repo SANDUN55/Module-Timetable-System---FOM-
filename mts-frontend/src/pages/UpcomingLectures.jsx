@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 ﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
@@ -18,8 +19,8 @@ function LectureCard({ item, now, index }) {
   const color = departmentColor(module)
   const live = item.timing.start <= now
   const lecturers = lecturerNames(item.staff)
-  return <Link to={`/public/calendar?batch_module_id=${module.id}`} state={{ title: module.module?.name, subtitle: `${batchName(module.batch)} · ${module.module?.code || ''}` }} className="up-lecture-card" data-live={live} data-department-color={color || undefined} data-tone={Number(module.batch?.id || 0) % 5} style={{ ...departmentStyle(color), '--up-delay': `${Math.min(index, 5) * 35}ms` }}>
-    <div className="up-card-labels"><span>{batchName(module.batch)}</span><span className="up-card-code">{module.module?.code || 'Module'}</span>{item.group_name && <span>{item.group_name}</span>}</div>
+  return <Link to={`/public/calendar?batch_module_id=${module.id}`} state={{ title: module.module?.name, subtitle: `${withPhase(batchName(module.batch), module.module)} · ${module.module?.code || ''}` }} className="up-lecture-card" data-live={live} data-department-color={color || undefined} data-tone={Number(module.batch?.id || 0) % 5} style={{ ...departmentStyle(color), '--up-delay': `${Math.min(index, 5) * 35}ms` }}>
+    <div className="up-card-labels"><span>{withPhase(batchName(module.batch), module.module)}</span><span className="up-card-code">{module.module?.code || 'Module'}</span>{item.group_name && <span>{item.group_name}</span>}</div>
     <div className="up-card-top"><span className="up-card-time"><PublicIcon name="clock" />{classTime(item.start_time)}<span>– {classTime(item.end_time)}</span></span><span className={`up-card-state ${live ? 'is-live' : ''}`}>{live ? <><i />Live now</> : item.activity_type?.name || 'Lecture'}</span></div>
     <h3>{item.topic || module.module?.name || 'Lecture'}</h3>{item.topic && item.topic !== module.module?.name && <p className="up-card-module" title={module.module?.name}>{module.module?.name || 'Module'}</p>}
     <div className="up-card-bottom"><div><span><PublicIcon name="location" />{item.venue || 'Venue to be announced'}</span><span title={lecturers.join(', ')}><PublicIcon name="staff" />{lecturers.join(', ') || 'Lecturer to be announced'}</span></div><span className="up-card-arrow" aria-label="Open module timetable"><PublicIcon name="arrow" /></span></div>
@@ -58,7 +59,7 @@ export default function UpcomingLectures() {
   const batches = useMemo(() => [...new Map(lectures.map((item) => [item.batch_module.batch.id, item.batch_module.batch])).values()].sort((a, b) => (a.batch_number || 0) - (b.batch_number || 0)), [lectures])
   const dates = Array.from({ length: 7 }, (_, i) => timetableDate(now + i * 86400000, result.timezone))
   const base = lectures.filter((item) => (!batch || String(item.batch_module.batch.id) === batch)
-    && [item.topic, item.batch_module.module?.name, item.batch_module.module?.code, item.venue, ...lecturerNames(item.staff)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    && [item.topic, item.batch_module.module?.name, item.batch_module.module?.code, item.batch_module.module?.phase?.name, item.venue, ...lecturerNames(item.staff)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const filtered = base.filter((item) => (range === 'all' || item.class_date <= dates[6]) && (!day || item.class_date === day))
   const groups = [...Map.groupBy(filtered.slice(0, limit), (item) => item.class_date)]
   const reset = () => { setQuery(''); setBatch(''); setDay(''); setRange('week'); setLimit(12) }

@@ -65,7 +65,7 @@ class TeachingHoursReport
             $lecturers[$id] ??= ['id' => $id, 'name' => $session['lecturer'], 'department' => $session['department'],
                 'department_id' => $session['department_id'], ...$this->blank()];
             $moduleKey = $session['source'] === 'timetable' ? $session['batch_module_id'] : $session['source'].':'.$session['programme'].':'.($session['module_id'] ?? 0).':'.($session['batch_id'] ?? 0);
-            $modules[$moduleKey] ??= ['id' => $moduleKey, 'name' => $session['module'], 'code' => $session['module_code'], 'batch' => $session['batch'], ...$this->blank()];
+            $modules[$moduleKey] ??= ['id' => $moduleKey, 'name' => $session['module'], 'code' => $session['module_code'], 'phase' => $session['phase'] ?? null, 'batch' => $session['batch'], ...$this->blank()];
             $monthKey = substr($session['date'], 0, 7);
             foreach ([$session['state'].'_minutes' => $session['minutes'], $session['state'].'_classes' => 1] as $key => $amount) {
                 $summary[$key] += $amount;
@@ -137,6 +137,7 @@ class TeachingHoursReport
                         'department' => $info['department'], 'department_id' => $info['department_id'], 'programme' => config('timetable.programme', 'MBBS'),
                         'date' => $day, 'start_time' => substr($class->start_time, 0, 5), 'end_time' => substr($class->end_time, 0, 5),
                         'topic' => $class->topic, 'module_id' => $class->batchModule?->module_id, 'module' => $class->batchModule?->module?->name ?? 'Module',
+                        'phase' => $class->batchModule?->module?->phase?->only(['id', 'code', 'name']),
                         'module_code' => $class->batchModule?->module?->code, 'batch_module_id' => $class->batch_module_id,
                         'batch_id' => $class->batchModule?->batch_id, 'batch' => $class->batchModule?->batch?->batch_number,
                         'minutes' => $minutes, 'state' => $state, 'reports' => $reports->count()];
@@ -154,6 +155,7 @@ class TeachingHoursReport
                     'department' => $info['department'], 'department_id' => $info['department_id'], 'programme' => $record->programme,
                     'date' => $record->class_date->format('Y-m-d'), 'start_time' => substr($record->start_time, 0, 5), 'end_time' => substr($record->end_time, 0, 5),
                     'topic' => $record->topic, 'module_id' => $record->module_id, 'module' => $record->module?->name ?? 'Manual teaching',
+                    'phase' => $record->module?->phase?->only(['id', 'code', 'name']),
                     'module_code' => $record->module?->code, 'batch_module_id' => null, 'batch_id' => $record->batch_id, 'batch' => $record->batch?->batch_number,
                     'minutes' => $record->minutes, 'state' => 'held', 'reports' => 0];
             }
@@ -189,7 +191,11 @@ class TeachingHoursReport
             if (Schema::hasTable('external_session_lecturers')) $q->orWhereIn('staff.id', \App\Models\ExternalSessionLecturer::whereHas('session', fn ($s) => app(ProgramAccess::class)->sessions($s, $user))->select('staff_id'));
         });
         // Include eligible lecturers with zero hours and historical teachers after role/account changes.
-        return $query->orderBy('last_name')->orderBy('first_name')->get()->map(fn ($s) => $this->staffInfo($s))->all();
+        return $query->orderBy('last_name')->orderBy('first_name')->get()->map(fn ($s) => [
+            ...$this->staffInfo($s), 'designation' => $s->designation,
+            'selectable' => !$s->directory_source_id || ($s->is_active
+                && in_array($s->directory_category_id, StaffProvisioning::TEACHING_CATEGORIES, true)),
+        ])->all();
     }
 
     private function staffInfo(Staff $staff): array

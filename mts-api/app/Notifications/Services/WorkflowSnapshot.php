@@ -20,7 +20,7 @@ class WorkflowSnapshot
 
         return [
             'id' => $module->id, 'type' => 'batch_module',
-            'chair_ids' => array_values(array_filter([(int) $module->chair_id])),
+            'chair_ids' => array_values(array_filter([(int) $module->chair_id, (int) $module->deputy_chair_id])),
             'manager_ids' => collect([$module->co_chair_id, $module->second_manager_id])->filter()->map(fn ($id) => (int) $id)->unique()->sort()->values()->all(),
             'representative_ids' => $module->representatives->pluck('id')->sort()->values()->all(),
             'variables' => ['module_name' => $module->module?->name ?? '', 'module_code' => $module->module?->code ?? '',

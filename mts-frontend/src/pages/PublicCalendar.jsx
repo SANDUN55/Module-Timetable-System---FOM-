@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import HolidayCalendarHeader from '../components/HolidayCalendarHeader'
 import HolidayCalendarDay from '../components/HolidayCalendarDay'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -43,7 +44,7 @@ function toEvent(item) {
     classNames: ['timetable-class-event'],
     extendedProps: {
       topic: item.topic || 'Published class', date, start, end, startTime: start, endTime: end, class_date: item.class_date, start_time: item.start_time, end_time: item.end_time, status: item.status, departmentColor: departmentColor(item),
-      moduleCode: item.batch_module?.module?.code || item.module?.code || 'Module',
+      moduleCode: withPhase(item.batch_module?.module?.code || item.module?.code || 'Module', item.batch_module?.module || item.module),
       moduleName: item.batch_module?.module?.name || item.module?.name || '',
       batch: batchLabel(item.batch_module?.batch),
       activity: item.activity_type?.name || item.activity_type?.title || item.activity_type?.code || '',
@@ -133,7 +134,7 @@ export default function PublicCalendar() {
     return { slotMinTime: `${padded(min)}:00:00`, slotMaxTime: `${padded(Math.min(max + 1, 24))}:00:00` }
   }, [events])
   const title = scope?.module?.name || (scope?.batch && batchLabel(scope.batch)) || location.state?.title || (batchModuleId ? 'Module timetable' : 'Batch timetable')
-  const subtitle = scope?.module ? `${scope.module.code || 'Module'} · ${batchLabel(scope.batch)}` : scope?.batch?.academic_year ? `Academic year ${scope.batch.academic_year}` : location.state?.subtitle || ''
+  const subtitle = scope?.module ? `${scope.module.code || 'Module'} · ${withPhase(batchLabel(scope.batch), scope.module)}` : scope?.batch?.academic_year ? `Academic year ${scope.batch.academic_year}` : location.state?.subtitle || ''
   const closeDetails = useCallback(() => setSelectedClass(null), [])
   const onDatesSet = useCallback(({ view }) => {
     setCalendarTitle(view.title)

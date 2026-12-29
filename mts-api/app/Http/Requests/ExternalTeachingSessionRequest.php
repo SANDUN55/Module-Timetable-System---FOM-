@@ -11,6 +11,9 @@ class ExternalTeachingSessionRequest extends FormRequest
     public function rules(): array
     {
         $program = $this->input('degree_program_id');
+        $existing = $this->route('id')
+            ? app(\App\Services\ProgramAccess::class)->find($this->user(), (int) $this->route('id'))->allocations()->pluck('staff_id')->all()
+            : [];
         return [
             'degree_program_id' => ['required', 'integer', Rule::exists('degree_programs', 'id')->where('is_active', true)->where('is_mbbs', false)],
             'program_module_id' => ['required', 'integer', Rule::exists('program_modules', 'id')->where('degree_program_id', $program)->where('is_active', true)],
@@ -22,7 +25,7 @@ class ExternalTeachingSessionRequest extends FormRequest
             'topic' => ['required', 'string', 'max:255'], 'venue' => ['nullable', 'string', 'max:255'],
             'remarks' => ['nullable', 'string', 'max:5000'],
             'allocations' => ['required', 'array', 'min:1', 'max:30'],
-            'allocations.*.staff_id' => ['required', 'integer', 'distinct', UserEligibility::staffRule(RolePolicy::LECTURER)],
+            'allocations.*.staff_id' => ['required', 'integer', 'distinct', UserEligibility::staffRule(RolePolicy::LECTURER, $existing)],
             'revision' => ['sometimes', 'integer', 'min:1'],
             'acknowledge_conflicts' => ['sometimes', 'boolean'], 'conflict_reason' => ['nullable', 'string', 'max:2000'],
         ];

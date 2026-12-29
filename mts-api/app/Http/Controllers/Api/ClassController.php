@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BatchModule;
 use App\Models\ClassModel;
 use App\Services\ClassRescheduleAvailability;
+use App\Services\StaffProvisioning;
 use App\Support\ClassAccess;
 use App\Support\ClassValidationRules;
 use App\Support\RolePolicy;
@@ -128,6 +129,7 @@ class ClassController extends Controller
                 'batch_module_id', 'activity_type_id', 'topic', 'status', 'created_by', 'updated_by',
             ])->all();
             $classes = DB::transaction(function () use ($groups, $common) {
+                app(StaffProvisioning::class)->lecturers(collect($groups)->pluck('staff_ids')->flatten()->filter()->unique()->all());
                 return collect($groups)->map(function ($group) use ($common) {
                     $staffIds = $group['staff_ids'] ?? [];
                     unset($group['staff_ids']);
@@ -148,6 +150,7 @@ class ClassController extends Controller
         unset($validated['staff_ids']);
 
         $class = DB::transaction(function () use ($validated, $staffIds) {
+            app(StaffProvisioning::class)->lecturers($staffIds);
             $class = ClassModel::create($validated);
             $class->staff()->sync($staffIds);
 
@@ -223,6 +226,7 @@ class ClassController extends Controller
         DB::transaction(function () use ($class, $validated, $staffIds) {
             $class->update($validated);
             if ($staffIds !== null) {
+                app(StaffProvisioning::class)->lecturers(array_diff($staffIds, $class->staff()->pluck('staff.id')->all()));
                 $class->staff()->sync($staffIds);
             }
         });

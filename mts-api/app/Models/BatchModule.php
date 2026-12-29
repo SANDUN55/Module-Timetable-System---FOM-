@@ -20,6 +20,7 @@ class BatchModule extends Model
         'start_date',
         'end_date',
         'chair_id',
+        'deputy_chair_id',
         'co_chair_id',
         'second_manager_id',
         'status',
@@ -55,6 +56,21 @@ class BatchModule extends Model
     public function chair()
     {
         return $this->belongsTo(Staff::class, 'chair_id');
+    }
+
+    public function deputyChair()
+    {
+        return $this->belongsTo(Staff::class, 'deputy_chair_id');
+    }
+
+    public function hasChair($staffId): bool
+    {
+        return $staffId && in_array((int) $staffId, [(int) $this->chair_id, (int) $this->deputy_chair_id], true);
+    }
+
+    public function scopeAssignedChair(Builder $query, int $staffId): Builder
+    {
+        return $query->where(fn ($q) => $q->where('chair_id', $staffId)->orWhere('deputy_chair_id', $staffId));
     }
 
     public function coChair()

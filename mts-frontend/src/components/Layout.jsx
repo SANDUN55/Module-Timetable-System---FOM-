@@ -65,10 +65,10 @@ function Layout({ children }) {
     ...(isAcademicAdmin ? [{
       label: 'Academic setup',
       items: [
-        { path: '/modules', label: 'Modules', icon: 'book' },
         { path: '/batches', label: 'Batches', icon: 'layers' },
         { path: '/phases', label: 'Phases', icon: 'layers' },
         { path: '/strands', label: 'Strands', icon: 'strands' },
+        { path: '/modules', label: 'Modules', icon: 'book' },
       ],
     }] : []),
     ...(isAcademicAdmin ? [{

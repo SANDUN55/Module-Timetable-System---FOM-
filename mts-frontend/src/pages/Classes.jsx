@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import useClassStartClock from '../hooks/useClassStartClock'
 import FilterPanel from '../components/ui/FilterPanel'
 import Table from '../components/ui/Table'
@@ -11,7 +12,7 @@ import FilterBar from '../components/ui/FilterBar'
 import { LoadingPanel } from '../components/ui/Skeleton'
 import Button from '../components/ui/Button'
 import AnimatedNumber from '../components/ui/AnimatedNumber'
-import { useFeedbackState, confirmAction } from '../utils/feedback'
+import { useFeedbackState, confirmAction, confirmClassDeletion, confirmPostponement } from '../utils/feedback'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import api from '../api/axios'
@@ -19,6 +20,7 @@ import Layout from '../components/Layout'
 import useAuth from '../hooks/useAuth'
 import { canEditClass } from '../utils/classPermissions'
 import { isClassLocked } from '../utils/classSchedule'
+import { timetableClassDate } from '../utils/publicClassSchedule'
 import ClassLockBadge from '../components/ClassLockBadge'
 import './Classes.css'
 
@@ -71,7 +73,7 @@ function Classes() {
 
   const formatDate = (value) => {
     if (!value) return 'Date not set'
-    const [year, month, day] = String(value).slice(0, 10).split('-').map(Number)
+    const [year, month, day] = timetableClassDate(value).split('-').map(Number)
     if (!year || !month || !day) return 'Date not set'
     return `${year}/${month}/${day}`
   }
@@ -112,6 +114,7 @@ function Classes() {
       classItem.activity_type?.name,
       module?.code,
       module?.name,
+      module?.phase?.name,
       classItem.batch_module?.batch?.batch_number,
       staffNames,
     ].filter(Boolean).join(' ').toLowerCase()
@@ -122,14 +125,8 @@ function Classes() {
   const publishedCount = classes.filter((classItem) => String(classItem.status).toLowerCase() === 'published').length
   const pendingCount = classes.filter((classItem) => ['draft', 'scheduled'].includes(String(classItem.status).toLowerCase())).length
 
-  const handleDelete = async (id) => {
-    if (
-      !await confirmAction(
-        'Are you sure you want to delete this class?'
-      )
-    ) {
-      return
-    }
+  const handleDelete = async ({ id, topic }) => {
+    if (!await confirmClassDeletion(topic)) return
 
     try {
       await api.delete(`/classes/${id}`)
@@ -144,7 +141,7 @@ function Classes() {
   }
 
   const handlePostpone = async (id) => {
-    if (!await confirmAction('Postpone this class? It will disappear from the published calendar.')) return
+    if (!await confirmPostponement()) return
     try {
       await api.post(`/classes/${id}/postpone`)
       await loadClasses()
@@ -155,10 +152,10 @@ function Classes() {
 
   const canManageClass = (item) => isAdmin && !isClassLocked(item)
   const changeClassStatus = async (classItem, action) => {
-    const message = action === 'cancel'
-      ? 'Cancel this class and release its laboratory reservation?'
-      : 'Restore this class as a draft? Its laboratory must still be available.'
-    if (!await confirmAction(message)) return
+    const accepted = action === 'cancel'
+      ? await confirmAction('Its laboratory reservation will be released.', { title: 'Cancel class?', action: 'Cancel class', cancelLabel: 'Go back', icon: 'close' })
+      : await confirmAction('Its laboratory must still be available.', { title: 'Restore as draft?', action: 'Restore', icon: 'restore' })
+    if (!accepted) return
     try {
       await api.post(`/classes/${classItem.id}/${action}`)
       await loadClasses()
@@ -182,7 +179,7 @@ function Classes() {
                                  />
                               )}
                               {canEditClass(user, classItem) && !['conducted', 'cancelled'].includes(status) && (
-                                <ActionIcon action="delete" type="button" onClick={() => handleDelete(classItem.id)} title="Delete class" />
+                                <ActionIcon action="delete" type="button" onClick={() => handleDelete(classItem)} title="Delete class" />
                               )}
                               {canEditClass(user, classItem) && !['conducted', 'cancelled', 'postponed'].includes(status) && (
                                 <ActionIcon action="postpone" type="button" onClick={() => handlePostpone(classItem.id)} title="Postpone class" />
@@ -274,7 +271,7 @@ function Classes() {
                             <p className="classes-topic-title font-semibold text-slate-900" title={classItem.topic || 'Untitled class'}>{classItem.topic || 'Untitled class'}</p>
                             {classItem.group_name && <p className="mt-1 text-xs text-slate-500">{classItem.group_name}</p>}
                             <div className="classes-phone-details">
-                              <p><strong>{module?.code || 'No module'}</strong>{module?.name && <> · {module.name}</>}</p>
+                              <p><strong>{withPhase(module?.code || 'No module', module)}</strong>{module?.name && <> · {module.name}</>}</p>
                               <p>Batch {classItem.batch_module?.batch?.batch_number ?? '—'}</p>
                               <p><span>Activity</span>{classItem.activity_type?.name || 'Not assigned'}</p>
                               <p><span>Lecturers</span>{lecturers.length ? lecturers.map((lecturer) => [lecturer.title, lecturer.first_name, lecturer.last_name].filter(Boolean).join(' ')).join(', ') : 'Not assigned'}</p>
@@ -283,7 +280,7 @@ function Classes() {
                             </div>
                           </td>
                           <td className="px-4 py-4">
-                            <p className="font-semibold text-slate-800">{module?.code || '-'}</p>
+                            <p className="font-semibold text-slate-800">{withPhase(module?.code || '-', module)}</p>
                             <p className="mt-1 max-w-[180px] truncate text-xs text-slate-600">{module?.name || 'Module name unavailable'}</p>
                             <p className="mt-1 text-xs text-slate-400">Batch {classItem.batch_module?.batch?.batch_number ?? '-'}</p>
                           </td>

@@ -3,8 +3,8 @@ const { createBrowser, pause } = require('./support/browser.cjs')
 
 const role = { id: 2, canonical_id: 2, name: 'System Admin' }
 const user = { id: 98, name: 'Drag Admin', role, roles: [role], active_role: role, permissions: [] }
-const assignment = { id: 1, status: 'published', batch: { batch_number: 45 }, module: { code: 'MED101', name: 'Clinical Medicine' } }
-const original = { id: 1, topic: 'Drag target', status: 'published', class_date: '2098-06-10', start_time: '09:00:00', end_time: '10:00:00',
+const assignment = { id: 1, status: 'published', batch: { batch_number: 45 }, module: { code: 'MED101', name: 'Clinical Medicine', phase: { name: 'Phase II' } } }
+const original = { id: 1, topic: 'Drag target', group_name: 'Group 7', status: 'published', class_date: '2098-06-10', start_time: '09:00:00', end_time: '10:00:00',
   batch_module_id: 1, batch_module: assignment, laboratory_id: 2, venue: 'Test laboratory', activity_type: { name: 'Lecture' }, staff: [] }
 const occupied = { ...original, id: 2, topic: 'Occupied slot', start_time: '11:00:00', end_time: '12:00:00' }
 let item = { ...original }, browser, send, evaluate, until, holdRefresh = false
@@ -55,12 +55,12 @@ async function pointerDrag(from, to, touch = false) {
 
 async function waitMove(count) {
   await until("Boolean(document.querySelector('.ui-confirm-card'))")
-  assert.equal(await evaluate("document.querySelector('#confirmation-title').textContent"), 'Do you want to shift this class?')
+  assert.equal(await evaluate("document.querySelector('#confirmation-title').textContent"), 'Reschedule class')
   const layout = await evaluate("(() => { const panels = [...document.querySelectorAll('.ui-shift-schedule')].map(panel => panel.getBoundingClientRect()); const card = document.querySelector('.ui-confirm-card'); return { count: panels.length, sideBySide: panels.length === 2 && Math.abs(panels[0].top - panels[1].top) < 1 && panels[0].right <= panels[1].left, overflow: card.scrollWidth > card.clientWidth }; })()")
   assert.equal(layout.count, 2, 'Schedule comparison missing')
   assert(layout.sideBySide && !layout.overflow, 'Schedule comparison does not fit side by side')
   assert.equal(moves.length, count - 1, 'A drag saved before confirmation')
-  await clickText('Confirm')
+  await clickText('Move class')
   for (let attempt = 0; attempt < 100 && moves.length < count; attempt++) await pause(60)
   assert.equal(moves.length, count, 'A drag did not send exactly one move: ' + await evaluate('document.body.innerText.slice(-700)'))
   await until("Boolean(document.querySelector('.timetable-event-saving'))")
@@ -121,7 +121,7 @@ async function run() {
   const confirmation = await evaluate("document.querySelector('.ui-confirm-card').innerText")
   assert(await evaluate(`document.querySelector(${JSON.stringify(eventSelector)}).innerText.includes('13:00')`), 'The class jumped back while awaiting confirmation')
   assert.equal(await evaluate("Boolean(document.querySelector('.timetable-event-saving'))"), false, 'Unconfirmed move is shown as saving')
-  for (const text of ['Drag target', '09:00', '10:00', '13:00', '14:00', '2098']) assert(confirmation.includes(text), 'Missing confirmation detail: ' + text)
+  for (const text of ['Drag target', 'Group 7', 'Batch 45', 'Phase II', '09:00', '10:00', '13:00', '14:00', '2098']) assert(confirmation.includes(text), 'Missing confirmation detail: ' + text)
   assert.equal(moves.length, 0, 'A drag saved before confirmation')
   await clickText('Cancel')
   await until("!document.querySelector('.ui-confirm-card') && !document.querySelector('.timetable-page-controls button:disabled')")

@@ -18,7 +18,7 @@ class ClassAccess
             return false;
         }
 
-        return ($user->hasRole('Module Chair') && (int) $assignment->chair_id === (int) $user->staff_id)
+        return ($user->hasRole('Module Chair') && $assignment->hasChair($user->staff_id))
             || ($user->hasRole('Timetable Manager') && $assignment->hasManager($user->staff_id));
     }
 
@@ -26,7 +26,7 @@ class ClassAccess
     {
         return RolePolicy::isAdmin($user)
             || ($user->hasRole('Module Chair') && $user->staff_id
-                && (int) $class->batchModule?->chair_id === (int) $user->staff_id);
+                && $class->batchModule?->hasChair($user->staff_id));
     }
 
     public static function role(User $user): string
@@ -52,7 +52,7 @@ class ClassAccess
                 $scope->orWhere(fn ($module) => $module->assignedManager($user->staff_id));
             }
             if ($user->hasRole('Module Chair') && $user->staff_id) {
-                $scope->orWhere('chair_id', $user->staff_id);
+                $scope->orWhere(fn ($module) => $module->assignedChair($user->staff_id));
             }
             if ($user->hasRole('Lecturer') && $user->staff_id) {
                 $scope->orWhereHas('classes.staff', fn ($staff) => $staff->where('staff.id', $user->staff_id));
@@ -75,7 +75,7 @@ class ClassAccess
                 $scope->orWhereHas('batchModule', fn ($module) => $module->assignedManager($user->staff_id));
             }
             if ($user->hasRole('Module Chair') && $user->staff_id) {
-                $scope->orWhereHas('batchModule', fn ($module) => $module->where('chair_id', $user->staff_id));
+                $scope->orWhereHas('batchModule', fn ($module) => $module->assignedChair($user->staff_id));
             }
             if ($user->hasRole('Lecturer') && $user->staff_id) {
                 $scope->orWhereHas('staff', fn ($staff) => $staff->where('staff.id', $user->staff_id));

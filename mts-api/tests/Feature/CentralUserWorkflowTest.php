@@ -85,8 +85,7 @@ class CentralUserWorkflowTest extends TestCase
     public function test_local_accounts_are_selectable_for_all_operational_roles_with_and_without_staffmed(): void
     {
         $directory = $this->mock(\App\Services\StaffDirectory::class);
-        $directory->shouldReceive('refresh')->andReturnNull();
-        $directory->shouldReceive('designatedStaffIds')->andReturn([]);
+        $directory->shouldReceive('refresh')->andReturn(true);
         foreach ([false, true] as $enabled) {
             config(['staff_directory.enabled' => $enabled]);
             $created = $this->postJson('/api/users', [...$this->payload(6, 5, 4),

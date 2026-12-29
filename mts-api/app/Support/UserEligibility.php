@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\StaffProvisioning;
 use App\Models\{Staff, User, BatchRepresentative, Role};
 use Illuminate\Database\Eloquent\Builder;
 
@@ -21,9 +22,18 @@ final class UserEligibility
             ->when($role === 7, fn ($q) => $q->whereNull('staff_id'));
     }
 
-    public static function staff(Builder $query, int $role): Builder
+    public static function staff(Builder $query, ?int $role): Builder
     {
-        return $query->where('is_active', true)->whereHas('user', fn ($q) => self::accounts($q, $role));
+        return $query->where('is_active', true)->where(function ($scope) use ($role) {
+            $scope->where(fn ($directory) => $directory->whereNotNull('directory_source_id')
+                ->whereIn('directory_category_id', StaffProvisioning::TEACHING_CATEGORIES))
+                ->orWhere(fn ($local) => $local->whereNull('directory_source_id')
+                    ->whereHas('user', function ($user) use ($role) {
+                        if ($role) self::accounts($user, $role);
+                        else $user->where(fn ($q) => self::accounts($q, RolePolicy::MODULE_CHAIR))
+                            ->orWhere(fn ($q) => self::accounts($q, RolePolicy::TIMETABLE_MANAGER));
+                    }));
+        });
     }
 
     public static function representatives(Builder $query): Builder
@@ -36,7 +46,7 @@ final class UserEligibility
         return function ($attribute, $value, $fail) use ($role, $retained) {
             if (in_array((int) $value, array_map('intval', $retained), true)) return;
             if (!self::staff(Staff::query(), $role)->whereKey($value)->exists()) {
-                $fail('Select an active registered user with the '.RolePolicy::NAMES[$role].' role.');
+                $fail('Select an eligible StaffMed member or an active local user with the '.RolePolicy::NAMES[$role].' role.');
             }
         };
     }

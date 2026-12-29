@@ -20,7 +20,10 @@ class Staff extends Model
         'is_active',
     ];
 
+    protected $hidden = ['directory_username', 'directory_category_id'];
+
     protected $casts = [
+        'directory_category_id' => 'integer',
         'is_active' => 'boolean',
     ];
 

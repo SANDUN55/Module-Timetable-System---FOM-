@@ -10,7 +10,7 @@ export function canEditClass(user, classItem) {
   if (!staffId || !assignment || assignment.status === 'completed'
     || ['conducted', 'cancelled'].includes(classItem.status)) return false
 
-  return (userHasRoleId(user, 4) && Number(assignment.chair_id) === staffId)
+  return (userHasRoleId(user, 4) && [assignment.chair_id, assignment.deputy_chair_id].some((id) => Number(id) === staffId))
     || (userHasRoleId(user, 5) && [assignment.co_chair_id, assignment.second_manager_id]
       .some((id) => Number(id) === staffId))
 }

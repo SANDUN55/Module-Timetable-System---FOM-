@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import './PublicHome.css'
@@ -36,15 +37,16 @@ function BatchCard({ batch, index }) {
 function ModuleCard({ item, index }) {
   const convener = lecturerNames(item.convener)[0]
   const moduleName = item.module?.name || 'Batch module'
+  const batchAndPhase = withPhase(batchLabel(item.batch), item.module)
   const color = departmentColor(item)
-  return <Card as={Link} to={`/public/calendar?batch_module_id=${item.id}`} state={{ title: moduleName, subtitle: `${item.module?.code || 'Module'} · ${batchLabel(item.batch)}` }} data-tone={Number(item.batch?.id || 0) % 5} data-department-color={color || undefined} style={{ '--card-delay': `${Math.min(index, 5) * 35}ms`, ...departmentStyle(color) }} className="home-calendar-card home-module-card">
+  return <Card as={Link} to={`/public/calendar?batch_module_id=${item.id}`} state={{ title: moduleName, subtitle: `${item.module?.code || 'Module'} · ${batchAndPhase}` }} data-tone={Number(item.batch?.id || 0) % 5} data-department-color={color || undefined} style={{ '--card-delay': `${Math.min(index, 5) * 35}ms`, ...departmentStyle(color) }} className="home-calendar-card home-module-card">
     <div className="home-module-panel">
       <span className="home-module-eyebrow">Module</span>
       <strong className="home-module-code">{item.module?.code || 'MBBS'}</strong>
       <span className="home-module-panel-caption"><PublicIcon name="calendar" />Module timetable</span>
     </div>
     <div className="home-module-content">
-      <span className="home-module-batch">{batchLabel(item.batch)}</span>
+      <span className="home-module-batch">{batchAndPhase}</span>
       <h3>{moduleName}</h3>
       <div className="home-module-meta">
         <div className="home-convener"><span className="home-convener-avatar" aria-hidden="true">{convener ? convener.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase() : <PublicIcon name="staff" className="h-4 w-4" />}</span><div><span>Module convener</span><strong>{convener || 'Not assigned'}</strong></div></div>

@@ -6,34 +6,35 @@ use App\Http\Controllers\Controller;
 use App\Models\Staff;
 use App\Models\Department;
 use App\Services\StaffDirectory;
+use App\Support\UserEligibility;
 use Illuminate\Http\Request;
 
 class StaffController extends Controller
 {
-    /** Minimal academic selector, with no contacts, account metadata or directory refresh. */
+    /** Minimal academic selector, without contacts or login details. */
     public function options(Request $request)
     {
         $data = $request->validate(['eligibility' => 'nullable|in:lecturer,chair,manager,staff',
             'search' => 'nullable|string|max:255', 'page' => 'sometimes|integer|min:1',
             'department_id' => 'nullable|integer|exists:departments,id']);
+        $fresh = app(StaffDirectory::class)->refresh();
         $query = Staff::query()->where('is_active', true)->with('department:id,name');
         $role = ['lecturer' => 6, 'chair' => 4, 'manager' => 5][$data['eligibility'] ?? 'lecturer'] ?? null;
-        if ($role) \App\Support\UserEligibility::staff($query, $role);
-        else $query->whereHas('user', fn ($q) => $q->where(fn ($q) => \App\Support\UserEligibility::accounts($q, 4)
-            ->orWhere(fn ($q) => \App\Support\UserEligibility::accounts($q, 5))));
+        UserEligibility::staff($query, $role);
         if (!empty($data['department_id'])) $query->where('department_id', $data['department_id']);
         foreach (preg_split('/\s+/', trim($data['search'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $term) {
             $query->where(fn ($q) => $q->where('first_name', 'like', "%{$term}%")->orWhere('last_name', 'like', "%{$term}%")
-                ->orWhere('staff_code', 'like', "%{$term}%")->orWhereHas('department', fn ($q) => $q->where('name', 'like', "%{$term}%")));
+                ->orWhere('designation', 'like', "%{$term}%")->orWhere('staff_code', 'like', "%{$term}%")->orWhereHas('department', fn ($q) => $q->where('name', 'like', "%{$term}%")));
         }
         $query->with(['user' => fn ($q) => $q->select('id', 'staff_id', 'role_id')->with(['role:id,name', 'roles:id,name'])]);
         $people = $query->orderBy('last_name')->orderBy('first_name')->orderBy('id')->skip((($data['page'] ?? 1) - 1) * 100)->limit(101)
-            ->get(['id', 'title', 'first_name', 'last_name', 'staff_code', 'department_id', 'designation', 'photo_url', 'is_active']);
+            ->get(['id', 'title', 'first_name', 'last_name', 'staff_code', 'department_id', 'designation', 'photo_url', 'is_active', 'directory_source_id']);
         $rows = $people->take(100)->map(function ($person) {
-            $person->setAttribute('eligible_roles', $person->user ? \App\Support\RolePolicy::roleIds($person->user) : []);
-            return $person->unsetRelation('user');
+            $person->setAttribute('eligible_roles', $person->directory_source_id !== null
+                ? [4, 5, 6] : ($person->user ? \App\Support\RolePolicy::roleIds($person->user) : []));
+            return $person->makeHidden('directory_source_id')->unsetRelation('user');
         })->values();
-        return response()->json(['success' => true, 'data' => $rows, 'has_more' => $people->count() > 100]);
+        return response()->json(['success' => true, 'data' => $rows, 'directory_stale' => !$fresh, 'has_more' => $people->count() > 100]);
     }
 
     public function index(Request $request)
@@ -42,23 +43,16 @@ class StaffController extends Controller
             abort_unless(\App\Support\RolePolicy::isAdmin($request->user()), 403, 'Staff directory access is restricted to administrators.');
             return response()->json(['success' => true, 'data' => [], 'directory_managed' => (bool) config('staff_directory.enabled')]);
         }
-        app(StaffDirectory::class)->refresh();
+        $fresh = app(StaffDirectory::class)->refresh();
         $directoryManaged = (bool) config('staff_directory.enabled');
         $request->validate(['eligibility' => 'nullable|in:lecturer,chair,manager,staff', 'search' => 'nullable|string|max:255', 'page' => 'sometimes|integer|min:1']);
         $eligibility = $request->input('eligibility', $request->boolean('lecturers_only') || !\App\Support\RolePolicy::isAdmin($request->user()) ? 'lecturer' : null);
         $base = Staff::query();
-        // Operational assignments depend on registered account roles, not directory metadata.
-        // Directory browsing still limits external records to designated staff, while including local profiles.
         if ($directoryManaged && !$eligibility) {
-            $designatedIds = app(StaffDirectory::class)->designatedStaffIds();
-            $base->where(fn ($query) => $query->whereNull('directory_source_id')
-                ->orWhereIn('directory_source_id', $designatedIds));
+            $base->where(fn ($q) => $q->whereNull('directory_source_id')->orWhereNotNull('designation'));
         }
         if ($eligibility) {
-            $role = ['lecturer' => 6, 'chair' => 4, 'manager' => 5][$eligibility] ?? null;
-            if ($role) \App\Support\UserEligibility::staff($base, $role);
-            else $base->where('is_active', true)->whereHas('user', fn ($q) => $q
-                ->where(fn ($q) => \App\Support\UserEligibility::accounts($q, 4)->orWhere(fn ($q) => \App\Support\UserEligibility::accounts($q, 5))));
+            UserEligibility::staff($base, ['lecturer' => 6, 'chair' => 4, 'manager' => 5][$eligibility] ?? null);
         }
         abort_unless(\App\Support\RolePolicy::isAdmin($request->user()) || $eligibility, 403, 'Staff directory access is restricted to administrators.');
         if ($request->filled('department_id')) {
@@ -82,12 +76,13 @@ class StaffController extends Controller
                     $query->where('first_name', 'like', "%{$term}%")
                         ->orWhere('last_name', 'like', "%{$term}%")
                         ->orWhere('staff_code', 'like', "%{$term}%")
+                        ->orWhere('designation', 'like', "%{$term}%")
                         ->orWhere('email', 'like', "%{$term}%")
                         ->orWhereHas('department', fn ($department) => $department->where('name', 'like', "%{$term}%"));
                 });
             }
             $people = $query->orderBy($departmentOrder)->orderBy('last_name')->orderBy('first_name')->orderBy('id')->skip((($data['page'] ?? 1) - 1) * 25)->limit(26)->get();
-            return response()->json(['success' => true, 'data' => $people->take(25)->values(), 'has_more' => $people->count() > 25]);
+            return response()->json(['success' => true, 'data' => $people->take(25)->values(), 'directory_stale' => !$fresh, 'has_more' => $people->count() > 25]);
         }
 
         $query = $base->with([
@@ -143,6 +138,7 @@ class StaffController extends Controller
             'success' => true,
             'data' => $staff,
             'directory_managed' => $directoryManaged,
+            'directory_stale' => !$fresh,
             'has_more' => $hasMore,
         ]);
     }

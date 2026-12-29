@@ -27,6 +27,13 @@ class TeachingHoursExport
         }
     }
 
+    private function moduleLabel(array $session): string
+    {
+        $phase = $session['phase']['name'] ?? $session['phase']['code'] ?? null;
+
+        return $phase ? $session['module'].' · '.$phase : $session['module'];
+    }
+
     private function xlsx(string $path, array $report, \Generator $sessions): void
     {
         $options = new Options();
@@ -54,7 +61,7 @@ class TeachingHoursExport
             $writer->addRow($this->row(['Lecturer', 'Department', 'Programme', 'Module', 'Batch', 'Class/topic', 'Class date', 'Start time', 'End time', 'Teaching minutes', 'Teaching hours', 'Source'], $bold));
             foreach ($sessions as $session) {
                 if ($session['state'] !== 'held') continue;
-                $writer->addRow($this->row([$session['lecturer'], $session['department'], $session['programme'], $session['module'],
+                $writer->addRow($this->row([$session['lecturer'], $session['department'], $session['programme'], $this->moduleLabel($session),
                     $session['batch'] === null ? '' : 'Batch '.$session['batch'], $session['topic'] ?? '', $session['date'],
                     $session['start_time'], $session['end_time'], $session['minutes'], self::hours($session['minutes']), $session['source']]));
             }
@@ -68,6 +75,7 @@ class TeachingHoursExport
         $completed = [];
         foreach ($sessions as $session) {
             if ($session['state'] !== 'held') continue;
+            $session['module'] = $this->moduleLabel($session);
             $completed[] = $session;
             if (count($completed) > 2000) throw ValidationException::withMessages(['format' => 'For more than 2,000 completed sessions, use Excel or select a shorter reporting period.']);
         }

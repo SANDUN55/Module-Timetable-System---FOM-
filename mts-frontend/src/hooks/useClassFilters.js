@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import { useState } from 'react'
 
 export default function useClassFilters(classes, status, setStatus) {
@@ -10,7 +11,7 @@ export default function useClassFilters(classes, status, setStatus) {
   return {
     dropdownFilters: [
       { label: 'Batch', value: batch, onChange: setBatch, options: options(batchId, (item) => `Batch ${item.batch_module?.batch?.batch_number || item.batch_module?.batch?.code || batchId(item)}`, 'All batches') },
-      { label: 'Module', value: module, onChange: setModule, options: options(moduleId, (item) => item.batch_module?.module?.code || item.batch_module?.module?.name, 'All modules') },
+      { label: 'Module', value: module, onChange: setModule, options: options(moduleId, (item) => withPhase(item.batch_module?.module?.code || item.batch_module?.module?.name, item.batch_module?.module), 'All modules') },
       { label: 'Status', value: status, onChange: setStatus, options: options((item) => String(item.status || 'draft').toLowerCase(), (item) => String(item.status || 'draft').replace(/_/g, ' '), 'All statuses') },
       { label: 'Activity', value: activity, onChange: setActivity, options: options((item) => item.activity_type_id || item.activity_type?.id, (item) => item.activity_type?.name, 'All activities') },
     ],

@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import useClassStartClock from '../hooks/useClassStartClock'
 import FilterPanel from '../components/ui/FilterPanel'
 import Table from '../components/ui/Table'
@@ -10,7 +11,7 @@ import { PageSkeleton } from '../components/ui/Skeleton'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import AnimatedNumber from '../components/ui/AnimatedNumber'
-import { useFeedbackState, confirmAction } from '../utils/feedback'
+import { useFeedbackState, confirmPostponement } from '../utils/feedback'
 
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -21,6 +22,7 @@ import { canEditClass } from '../utils/classPermissions'
 import { isClassLocked } from '../utils/classSchedule'
 import ClassLockBadge from '../components/ClassLockBadge'
 import DeleteClassDialog from '../components/DeleteClassDialog'
+import { timetableClassDate } from '../utils/publicClassSchedule'
 
 function PublishedClasses() {
   const location = useLocation()
@@ -31,7 +33,7 @@ function PublishedClasses() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const { dropdownFilters, matchesDropdowns, resetDropdowns } = useClassFilters(classes, statusFilter, setStatusFilter)
-  const filteredClasses = classes.filter((item) => matchesDropdowns(item) && [item.topic, item.venue, item.batch_module?.module?.name, item.batch_module?.module?.code, ...(item.staff || []).map((person) => [person.first_name, person.last_name].join(' '))].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const filteredClasses = classes.filter((item) => matchesDropdowns(item) && [item.topic, item.venue, item.batch_module?.module?.name, item.batch_module?.module?.code, item.batch_module?.module?.phase?.name, ...(item.staff || []).map((person) => [person.first_name, person.last_name].join(' '))].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   const [loading, setLoading] = useState(true)
   const [, setError] = useFeedbackState('error')
   const [deleteClass, setDeleteClass] = useState(null)
@@ -82,7 +84,7 @@ function PublishedClasses() {
   const formatDate = (date) => {
     if (!date) return '-'
 
-    const value = String(date).substring(0, 10)
+    const value = timetableClassDate(date)
 
     const parts = value.split('-')
 
@@ -148,7 +150,7 @@ function PublishedClasses() {
   }
 
   const handlePostpone = async (classItem) => {
-    if (!await confirmAction(`Postpone "${classItem.topic || 'this class'}"? It will be removed from the published timetable.`)) return
+    if (!await confirmPostponement(classItem.topic)) return
 
     try {
       await api.post(`/classes/${classItem.id}/postpone`)
@@ -580,7 +582,7 @@ function PublishedClasses() {
 
                             <span className="inline-flex px-2.5 py-1 rounded-lg bg-[#7A0019]/10 text-[#7A0019] text-xs font-bold">
 
-                              {getModule(c)}
+                              {withPhase(getModule(c), c.batch_module?.module || c.module)}
 
                             </span>
 

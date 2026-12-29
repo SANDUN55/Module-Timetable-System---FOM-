@@ -1,3 +1,4 @@
+import { moduleLabel } from '../../utils/moduleLabel.js'
 import { getStaffOptions } from '../../api/staffOptions'
 import BatchModuleRepresentatives from '../../components/BatchModuleRepresentatives'
 import useAuth from '../../hooks/useAuth'
@@ -34,6 +35,7 @@ function EditBatchModule() {
     start_date: '',
     end_date: '',
     chair_id: '',
+    deputy_chair_id: '',
     co_chair_id: '',
     status: 'draft',
     representative_ids: [],
@@ -74,6 +76,7 @@ function EditBatchModule() {
           start_date: item.start_date || '',
           end_date: item.end_date || '',
           chair_id: item.chair_id || '',
+          deputy_chair_id: item.deputy_chair_id || '',
           co_chair_id: item.co_chair_id || '',
           status: item.status || 'draft',
       representative_ids: (item.representatives || []).map((rep) => Number(rep.id)),
@@ -104,6 +107,7 @@ function EditBatchModule() {
         start_date: form.start_date || null,
         end_date: form.end_date || null,
 
+        deputy_chair_id: Number(form.deputy_chair_id) || null,
         co_chair_id: form.co_chair_id ? Number(form.co_chair_id) : null,
         ...(!isDean ? { status: form.status } : {}),
         ...(!isDean ? { representative_ids: form.representative_ids } : {}),
@@ -158,7 +162,7 @@ function EditBatchModule() {
               <option value="">Select module</option>
               {modules.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.code ? `${m.code} – ${m.name}` : m.name || `Module #${m.id}`}
+                  {moduleLabel(m)}
                 </option>
               ))}
             </Select>
@@ -196,6 +200,13 @@ function EditBatchModule() {
               className="w-full border rounded-lg px-3 py-2 text-sm"
              staffList={staff.filter((person) => person.eligible_roles?.includes(4))} placeholder="Select convener" />
           </div>
+
+          {!isChair && <div>
+            <label htmlFor="deputy-chair" className="block text-sm font-medium mb-1">Module Co-Chair</label>
+            <StaffSelect id="deputy-chair" name="deputy_chair_id" value={form.deputy_chair_id}
+              retainedStaff={original?.deputy_chair} onChange={handleChange} placeholder="No co-chair"
+              staffList={staff.filter((person) => person.eligible_roles?.includes(4))} />
+          </div>}
 
           <div>
             <label className="block text-sm font-medium mb-1">Assigned Timetable Manager *</label>

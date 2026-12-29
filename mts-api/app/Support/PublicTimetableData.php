@@ -14,7 +14,12 @@ final class PublicTimetableData
     {
         return ['id' => $item->id, 'batch_id' => $item->batch_id, 'module_id' => $item->module_id,
             'convener_department' => $item->chair?->department?->only(['directory_source_id', 'name']),
-            'batch' => self::batch($item->batch), 'module' => $item->module->only(['id', 'code', 'name'])];
+            'batch' => self::batch($item->batch),
+            'module' => [
+                ...$item->module->only(['id', 'code', 'name']),
+                'phase' => $item->module->phase?->only(['id', 'code', 'name']),
+            ],
+        ];
     }
 
     public static function classRecord($class): array

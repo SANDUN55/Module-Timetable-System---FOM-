@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import useClassStartClock from '../hooks/useClassStartClock'
 import FilterPanel from '../components/ui/FilterPanel'
 import Table from '../components/ui/Table'
@@ -11,7 +12,7 @@ import { LoadingPanel } from '../components/ui/Skeleton'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import AnimatedNumber from '../components/ui/AnimatedNumber'
-import { useFeedbackState, confirmAction } from '../utils/feedback'
+import { useFeedbackState, confirmAction, confirmClassDeletion, confirmPostponement } from '../utils/feedback'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import api from '../api/axios'
@@ -123,14 +124,7 @@ function TentativeTimetable() {
 
   const handlePublish = async (id) => {
     if (publishing) return
-    if (
-      !await confirmAction(
-        'Are you sure you want to publish this class?\n\n' +
-        'After publishing, it will appear on the timetable.'
-      )
-    ) {
-      return
-    }
+    if (!await confirmAction('It will appear on the public timetable.', { title: 'Publish class?', action: 'Publish', icon: 'publish' })) return
 
     setPublishing(true)
     try {
@@ -157,8 +151,8 @@ function TentativeTimetable() {
     }
   }
 
-  const handleDelete = async (id) => {
-    if (!await confirmAction('Delete this class?')) return
+  const handleDelete = async ({ id, topic }) => {
+    if (!await confirmClassDeletion(topic)) return
 
     try {
       setError('')
@@ -172,12 +166,12 @@ function TentativeTimetable() {
   }
 
   const canPublishAssignment = (item) => isAdmin || (isChair && user?.staff?.id
-    && Number(item.batch_module?.chair_id) === Number(user.staff.id)
+    && [item.batch_module?.chair_id, item.batch_module?.deputy_chair_id].some((id) => Number(id) === Number(user.staff.id))
     && item.batch_module?.status !== 'completed')
   const canPublishClass = (item) => !isClassLocked(item) && canPublishAssignment(item)
 
   const handlePostpone = async (id) => {
-    if (!await confirmAction('Postpone this class? It will disappear from the published calendar.')) return
+    if (!await confirmPostponement()) return
 
     try {
       setError('')
@@ -209,6 +203,7 @@ function TentativeTimetable() {
       item.venue,
       module?.code,
       module?.name,
+      module?.phase?.name,
       item.batch_module?.batch?.batch_number,
       item.activity_type?.name,
       ...(item.staff || []).map((staff) => [staff.title, staff.first_name, staff.last_name].filter(Boolean).join(' ')),
@@ -226,7 +221,7 @@ function TentativeTimetable() {
   const toggleAll = () => setSelectedIds(allSelected ? [] : publishableClasses.map((item) => item.id))
   const publishSelected = async () => {
     if (publishing || !selected.length) return
-    if (!await confirmAction(`Publish ${selected.length} selected classes? They will appear on the public timetable.`)) return
+    if (!await confirmAction('They will appear on the public timetable.', { title: `Publish ${selected.length} selected classes?`, action: 'Publish', icon: 'publish' })) return
     setPublishing(true)
     try {
       const result = await api.post('/classes/bulk-publish', { class_ids: selected }, { timeout: 30000 })
@@ -303,7 +298,7 @@ function TentativeTimetable() {
                           {canPublishClasses && <td className="px-5 py-4"><input type="checkbox" aria-label={`Select ${classItem.topic || 'class'} for batch ${batchNumber}`} checked={selected.includes(classItem.id)} disabled={publishing || !canPublishClass(classItem)} onChange={() => setSelectedIds((current) => current.includes(classItem.id) ? current.filter((id) => id !== classItem.id) : [...current, classItem.id])} className="h-4 w-4 accent-[#7A0019]" /></td>}
                           <td className="whitespace-nowrap px-5 py-4"><p className="font-medium text-gray-900">{formatDate(classItem.class_date)}</p><p className="mt-1 text-xs tabular-nums text-gray-500">{formatTime(classItem.start_time)} – {formatTime(classItem.end_time)}</p></td>
                           <td className="max-w-[230px] px-5 py-4"><p className="truncate font-semibold text-gray-900">{classItem.topic || 'Untitled class'}</p>{classItem.group_name && <p className="mt-1 text-xs text-gray-500">{classItem.group_name}</p>}</td>
-                          <td className="px-5 py-4"><p className="font-semibold text-[#7A0019]">Batch {batchNumber}</p><p className="mt-1 text-xs text-gray-500">{module?.code || '-'}{module?.name ? ` · ${module.name}` : ''}</p></td>
+                          <td className="px-5 py-4"><p className="font-semibold text-[#7A0019]">Batch {batchNumber}</p><p className="mt-1 text-xs text-gray-500">{withPhase(module?.code || '-', module)}{module?.name ? ` · ${module.name}` : ''}</p></td>
                           <td className="px-5 py-4 text-gray-700">{classItem.activity_type?.name || '-'}</td>
                           <td className="px-5 py-4 text-gray-600">{classItem.venue || '-'}</td>
                           <td className="px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusStyle(status)}`}>{getStatusText(status)}</span>{status === 'draft' && isClassLocked(classItem) && <p className="mt-1 text-xs text-amber-700">Start time passed</p>}</td>
@@ -313,8 +308,8 @@ function TentativeTimetable() {
                               ? <Button size="compact" as={Link} to={`/classes/${classItem.id}/edit`} state={{ backgroundLocation: location }} title="Edit class">Edit</Button>
                               : <ActionIcon action="edit" as={Link} to={`/classes/${classItem.id}/edit`} state={{ backgroundLocation: location }} title="Edit class" />)}
                             {canEditClass(user, classItem) && (status === 'draft'
-                              ? <Button size="compact" variant="danger" type="button" onClick={() => handleDelete(classItem.id)} title="Delete draft class">Delete</Button>
-                              : <ActionIcon action="delete" type="button" onClick={() => handleDelete(classItem.id)} title="Delete class" />)}
+                              ? <Button size="compact" variant="danger" type="button" onClick={() => handleDelete(classItem)} title="Delete draft class">Delete</Button>
+                              : <ActionIcon action="delete" type="button" onClick={() => handleDelete(classItem)} title="Delete class" />)}
                             {canEditClass(user, classItem) && !['draft', 'conducted', 'cancelled', 'postponed'].includes(status) && <ActionIcon action="postpone" type="button" onClick={() => handlePostpone(classItem.id)} title="Postpone class" />}
                             {(canPublishClass(classItem) || (status === 'draft' && canPublishAssignment(classItem))) && status !== 'published' && <Button size="compact" type="button" onClick={() => handlePublish(classItem.id)} disabled={publishing || !canPublishClass(classItem)} title={canPublishClass(classItem) ? 'Publish class' : 'Update the draft date and time before publishing'} className="rounded-lg bg-[#7A0019] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#620015]">Publish</Button>}
                           </div></td>

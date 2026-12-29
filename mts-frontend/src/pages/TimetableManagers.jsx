@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import { getStaffOptions } from '../api/staffOptions'
 import './batch-modules/AssignRepresentatives.css'
 import StaffSelect from '../components/StaffSelect'
@@ -19,7 +20,7 @@ import Layout from '../components/Layout'
 
 const button = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0019] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40'
 const name = (staff) => [staff.title, staff.first_name, staff.last_name].filter(Boolean).join(' ')
-const label = (item) => `${item.batch?.code || item.batch?.batch_number || item.batch_id} — ${item.module?.name || item.module_id}`
+const label = (item) => `${item.batch?.code || item.batch?.batch_number || item.batch_id} — ${withPhase(item.module?.name || item.module_id, item.module)}`
 
 export default function TimetableManagers() {
   const [modules, setModules] = useState([])

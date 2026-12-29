@@ -32,6 +32,16 @@ cd mts-api
 php artisan queue:work database --queue=notifications --sleep=3 --tries=3 --timeout=45
 ```
 
+## StaffMed accounts and assignments
+
+Run `php artisan migrate` and then `php artisan directory:sync` in `mts-api` for the initial import. Use read access to the configured StaffMed database. With `STAFF_DIRECTORY_ENABLED=true`, keep Laravel's scheduler running for one-minute polling. The academic pickers also refresh an expired snapshot. A failed refresh preserves the last snapshot and shows a warning. New assignments check StaffMed again before granting access.
+
+The source key is `staff.st_id`. MTS keeps its own stable `staff.id` and links it through `staff.directory_source_id`. The source category is `staff.st_cat`, referencing `staffcategory.staff_cat_id`. Active categories 1, 2, 4, 7 and 8 qualify for teaching and module responsibilities. Local profiles retain their account and role requirements.
+
+Active categories 1 and 2 receive Lecturer automatically. Other eligible staff receive the applicable role when assigned. Assignments add roles without revoking earlier roles. The optional `deputy_chair_id` shares the Module Chair scope. The legacy `co_chair_id` and `second_manager_id` still identify the timetable managers.
+
+New external accounts use the unique active StaffMed username and existing external authentication. Review the MTS staff IDs reported by `directory:sync` for missing, ambiguous or conflicting logins. Correct identity data at the source or review the existing account link in Users. Timetables can include teachers without a username. Management roles and teaching workflows that require verification need a usable account. Inactive or removed StaffMed records disappear from new selections and their external accounts lose access. Historical assignments remain in place. Local passwords, administrator-disabled accounts and manually maintained role management are preserved.
+
 ## Checks
 
 ```powershell

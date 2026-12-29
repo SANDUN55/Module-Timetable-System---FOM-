@@ -1,3 +1,4 @@
+import { withPhase } from '../../utils/moduleLabel.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Select from '../../components/ui/Select'
 import Table from '../../components/ui/Table'
@@ -15,7 +16,7 @@ import './AssignRepresentatives.css'
 const MAX_REPS = 4
 const getBatchNumber = (item) => item?.batch?.batch_number ?? item?.batch_number ?? '-'
 const getBatchId = (item) => Number(item?.batch_id || item?.batch?.id || 0)
-const getModuleName = (item) => item?.module?.name || item?.module?.code || (item?.module_id ? 'Module #' + item.module_id : '-')
+const getModuleName = (item) => withPhase(item?.module?.name || item?.module?.code || (item?.module_id ? 'Module #' + item.module_id : '-'), item?.module)
 const getModuleCode = (item) => item?.module?.code || ''
 const getStudentNo = (person) => person?.student_id || person?.student_no || person?.student_number || person?.index_no || person?.reg_no || person?.registration_number || person?.studentNo || '-'
 const getName = (person) => person?.name || [person?.title, person?.first_name, person?.last_name].filter(Boolean).join(' ') || '-'

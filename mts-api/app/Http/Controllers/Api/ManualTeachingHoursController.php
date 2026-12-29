@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\{ClassModel, ManualTeachingHour, Staff};
+use App\Services\StaffProvisioning;
 use App\Support\{RolePolicy, UserEligibility};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class ManualTeachingHoursController extends Controller
 {
-    private const RELATIONS = ['staff:id,title,first_name,last_name,department_id', 'staff.department:id,name', 'module:id,name,code', 'batch:id,batch_number,code'];
+    private const RELATIONS = ['staff:id,title,first_name,last_name,department_id', 'staff.department:id,name', 'module:id,name,code,phase_id', 'batch:id,batch_number,code'];
 
     public function index(Request $request)
     {
@@ -30,6 +31,7 @@ class ManualTeachingHoursController extends Controller
             // Serialize entries for one lecturer and reject duplicate timetable credits.
             DB::table('staff')->where('id', $data['staff_id'])->lockForUpdate()->first();
             $this->checkOverlap($data);
+            app(StaffProvisioning::class)->lecturers([$data['staff_id']]);
             return ManualTeachingHour::create([...$data, 'created_by' => $request->user()->id,
                 'updated_by' => $request->user()->id, 'confirmed_by' => $request->user()->id]);
         });
@@ -44,6 +46,9 @@ class ManualTeachingHoursController extends Controller
             DB::table('staff')->whereIn('id', array_unique([$manualTeachingHour->staff_id, $data['staff_id']]))->orderBy('id')->lockForUpdate()->get();
             $manualTeachingHour->refresh();
             $this->checkOverlap($data, $manualTeachingHour->id);
+            if ((int) $manualTeachingHour->staff_id !== (int) $data['staff_id']) {
+                app(StaffProvisioning::class)->lecturers([$data['staff_id']]);
+            }
             $manualTeachingHour->update([...$data, 'updated_by' => $request->user()->id, 'confirmed_by' => $request->user()->id]);
         });
         return response()->json(['data' => $manualTeachingHour->load(self::RELATIONS), 'message' => 'Teaching hours updated.']);
@@ -75,10 +80,11 @@ class ManualTeachingHoursController extends Controller
             'batch_id' => ['nullable', 'integer', 'exists:batches,id'], 'module_id' => ['nullable', 'integer', 'exists:modules,id'],
             'confirmed' => ['required', 'accepted'],
         ])->validate();
-        if (! Staff::whereKey($data['staff_id'])->where(function ($q) {
+        if ((int) $record?->staff_id !== (int) $data['staff_id'] && !Staff::whereKey($data['staff_id'])->where(function ($q) {
             $q->whereIn('staff.id', UserEligibility::staff(Staff::query(), RolePolicy::LECTURER)->select('staff.id'))
-                ->orWhereHas('classes')->orWhereIn('staff.id', ManualTeachingHour::select('staff_id'));
-        })->exists()) throw ValidationException::withMessages(['staff_id' => 'Select a registered lecturer or a lecturer with recorded teaching sessions.']);
+                ->orWhere(fn ($local) => $local->whereNull('directory_source_id')
+                    ->where(fn ($history) => $history->whereHas('classes')->orWhereIn('staff.id', ManualTeachingHour::select('staff_id'))));
+        })->exists()) throw ValidationException::withMessages(['staff_id' => 'Select an eligible staff member.']);
         $ends = CarbonImmutable::parse($data['class_date'].' '.$data['end_time'], config('timetable.timezone'));
         if ($ends->gt(CarbonImmutable::now(config('timetable.timezone')))) {
             throw ValidationException::withMessages(['class_date' => 'Only completed teaching sessions may be recorded.']);

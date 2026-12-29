@@ -44,6 +44,15 @@ class User extends Authenticatable
         static::saving(fn (User $user) => \App\Services\DeanAssignment::validatePrimaryRole($user));
     }
 
+    public function canAuthenticate(): bool
+    {
+        if (!$this->is_active) return false;
+        if ($this->user_auth !== 'l' || !$this->staff?->directory_source_id) return true;
+
+        return $this->staff->is_active && ($this->staff->directory_category_id === null
+            || strcasecmp($this->username, (string) $this->staff->directory_username) === 0);
+    }
+
     public function staff()
     {
         return $this->belongsTo(Staff::class);

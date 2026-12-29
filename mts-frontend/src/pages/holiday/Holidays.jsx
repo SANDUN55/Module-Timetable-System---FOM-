@@ -150,8 +150,8 @@ function Holidays() {
     }
   }
 
-  const handleDelete = async (id) => {
-    if (!await confirmAction('Delete this holiday?')) return
+  const handleDelete = async ({ id, title }) => {
+    if (!await confirmAction(title, { title: 'Delete holiday?', action: 'Delete', icon: 'trash' })) return
     try {
       await api.delete(`/holidays/${id}`)
       setMessage('Holiday deleted')
@@ -303,7 +303,7 @@ function Holidays() {
                       {h.description && h.description.trim().toLowerCase() !== 'public holiday' && <p className="holiday-card-description">{h.description}</p>}
                     </div>
                   </div>
-                  {canManageHolidays && !h.google_calendar_id && <div className="holiday-card-actions"><Button type="button" onClick={() => openEdit(h)} aria-label={`Edit ${h.title}`}>Edit holiday</Button><Button type="button" variant="danger" onClick={() => handleDelete(h.id)} aria-label={`Delete ${h.title}`}>Delete holiday</Button></div>}
+                  {canManageHolidays && !h.google_calendar_id && <div className="holiday-card-actions"><Button type="button" onClick={() => openEdit(h)} aria-label={`Edit ${h.title}`}>Edit holiday</Button><Button type="button" variant="danger" onClick={() => handleDelete(h)} aria-label={`Delete ${h.title}`}>Delete holiday</Button></div>}
                 </article>
               })}
             </div>
@@ -335,7 +335,7 @@ function Holidays() {
                         <td className="px-5 py-3.5 text-right">
                           {h.google_calendar_id ? <span className="text-xs text-slate-500">Synced automatically</span> : <div className="flex items-center justify-end gap-2">
                             <ActionIcon action="edit" onClick={() => openEdit(h)} title="Edit holiday" />
-                            <ActionIcon action="delete" onClick={() => handleDelete(h.id)} title="Delete holiday" />
+                            <ActionIcon action="delete" onClick={() => handleDelete(h)} title="Delete holiday" />
                           </div>}
                         </td>
                       )}

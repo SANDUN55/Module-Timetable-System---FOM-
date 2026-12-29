@@ -1,3 +1,4 @@
+import { moduleLabel } from '../utils/moduleLabel.js'
 import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import Button from './ui/Button'
@@ -62,7 +63,7 @@ export default function ManualTeachingHours({ onSaved }) {
     document.getElementById('manual-hours-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const remove = async (record) => {
-    if (saving || !await confirmAction(`Remove the manual teaching record “${record.topic}”?`, { title: 'Remove teaching hours' })) return
+    if (saving || !await confirmAction(record.topic, { title: 'Remove teaching hours?', action: 'Remove', icon: 'trash' })) return
     setSaving(true); setError(''); setMessage('')
     try {
       await api.delete(`/manual-teaching-hours/${record.id}`)
@@ -82,14 +83,14 @@ export default function ManualTeachingHours({ onSaved }) {
     <form onSubmit={save}>
       <fieldset disabled={saving} className="manual-hours-fields">
         <legend className="sr-only">{editing ? 'Edit manual teaching record' : 'New manual teaching record'}</legend>
-        <label>Lecturer<Select required value={form.staff_id} onValueChange={(value) => field('staff_id', value)}><option value="">Select lecturer</option>{options.lecturers.map((item) => <option key={item.id} value={item.id}>{item.name}{item.department ? ` · ${item.department}` : ''}</option>)}</Select></label>
+        <label>Lecturer<Select required value={form.staff_id} onValueChange={(value) => field('staff_id', value)}><option value="">Select lecturer</option>{options.lecturers.filter((item) => item.selectable !== false || String(item.id) === form.staff_id).map((item) => <option key={item.id} value={item.id}>{item.name}{item.designation ? ` - ${item.designation}` : ''}{item.department ? ` · ${item.department}` : ''}</option>)}</Select></label>
         <label>Degree programme<input required maxLength={100} value={form.programme} onChange={(e) => field('programme', e.target.value)} placeholder="DDES" /></label>
         <label className="manual-hours-topic">Class / topic *<input required pattern=".*\S.*" maxLength={255} value={form.topic} onChange={(e) => field('topic', e.target.value)} /></label>
         <label>Class date<input required type="date" value={form.class_date} onChange={(e) => field('class_date', e.target.value)} /></label>
         <label>Start time<input required type="time" value={form.start_time} onChange={(e) => field('start_time', e.target.value)} /></label>
         <label>End time<input required type="time" value={form.end_time} onChange={(e) => field('end_time', e.target.value)} /></label>
         <label>Batch (optional)<Select value={form.batch_id} onValueChange={(value) => field('batch_id', value)}><option value="">No batch</option>{options.batches.map((item) => <option key={item.id} value={item.id}>{item.batch_number ? `Batch ${item.batch_number}` : item.code}</option>)}</Select></label>
-        <label>Module (optional)<Select value={form.module_id} onValueChange={(value) => field('module_id', value)}><option value="">No module</option>{options.modules.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</Select></label>
+        <label>Module (optional)<Select value={form.module_id} onValueChange={(value) => field('module_id', value)}><option value="">No module</option>{options.modules.map((item) => <option key={item.id} value={item.id}>{moduleLabel(item)}</option>)}</Select></label>
         <label className="manual-hours-confirm"><input required type="checkbox" checked={form.confirmed} onChange={(e) => field('confirmed', e.target.checked)} />I confirm this session was completed and is not already recorded in the timetable.</label>
       </fieldset>
       <div className="manual-hours-actions"><Button type="submit" disabled={saving || !form.confirmed}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Add completed session'}</Button>{editing && <Button type="button" disabled={saving} onClick={reset}>Cancel editing</Button>}</div>

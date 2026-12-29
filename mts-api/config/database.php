@@ -49,6 +49,7 @@ return [
         ],
         'staffmed' => [
             'driver' => 'mysql',
+            'options' => extension_loaded('pdo_mysql') ? [PDO::ATTR_TIMEOUT => 3] : [],
             'host' => env('STAFFMED_DB_HOST', env('DB_HOST', '127.0.0.1')),
             'port' => env('STAFFMED_DB_PORT', env('DB_PORT', '3306')),
             'database' => env('STAFFMED_DB_DATABASE', 'staffmed'),

@@ -1,3 +1,4 @@
+import { moduleLabel } from '../utils/moduleLabel.js'
 import { getStaffOptions } from '../api/staffOptions'
 import Select from '../components/ui/Select'
 import Table from '../components/ui/Table'
@@ -15,6 +16,8 @@ import { timetableDate } from '../utils/publicClassSchedule'
 import { isPastClassDate } from '../utils/classSchedule'
 import './CreateClass.css'
 
+const MAX_GROUPS = 30
+
 function CreateClass() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -28,6 +31,7 @@ function CreateClass() {
 
   const [batchModules, setBatchModules] = useState(() => location.state?.batchModules || [])
   const [activityTypes, setActivityTypes] = useState([])
+  const [staffLoading, setStaffLoading] = useState(true)
   const [staffList, setStaffList] = useState([])
   const [labValidity, setLabValidity] = useState({})
   const [groupVenueWarnings, setGroupVenueWarnings] = useState({})
@@ -42,7 +46,7 @@ function CreateClass() {
   const nextGroupId = useRef(2)
   const [groupCount, setGroupCount] = useState('1')
   const resizeGroups = (count) => {
-    const size = Math.max(1, Math.min(10, Math.trunc(count)))
+    const size = Math.max(1, Math.min(MAX_GROUPS, Math.trunc(count)))
     setGroupCount(String(size))
       const next = groups.slice(0, size)
       while (next.length < size) {
@@ -102,7 +106,10 @@ function CreateClass() {
       load('/batch-modules', setBatchModules)
     }
     load('/activity-types', setActivityTypes)
-    getStaffOptions('/staff-options?eligibility=lecturer', { signal: controller.signal }).then(({data}) => setStaffList(data.data || [])).catch((err) => { if (!controller.signal.aborted) setError(apiErrorMessage(err, 'Could not load lecturers.')) })
+    getStaffOptions('/staff-options?eligibility=lecturer', { signal: controller.signal })
+      .then(({ data }) => setStaffList(data.data || []))
+      .catch((err) => { if (!controller.signal.aborted) setError(apiErrorMessage(err, 'Could not load lecturers.')) })
+      .finally(() => { if (!controller.signal.aborted) setStaffLoading(false) })
     return () => controller.abort()
   }, [location.state, setError])
 
@@ -200,7 +207,7 @@ function CreateClass() {
               <option value="">Select batch module</option>
               {batchModules.map((bm) => (
                 <option key={bm.id} value={bm.id}>
-                  Batch {bm.batch?.batch_number ?? '-'} – {bm.module?.code} ({bm.module?.name})
+                  Batch {bm.batch?.batch_number ?? '-'} – {moduleLabel(bm.module || { id: bm.module_id })}
                 </option>
               ))}
             </Select>
@@ -249,19 +256,19 @@ function CreateClass() {
               <div className="class-section-heading class-group-heading">
                 <p className="class-group-help">Groups start with the first group’s date and time. Change any group as needed.</p>
               <div className="class-count-control">
-                <label htmlFor="group-count">Groups <span> / 10 max</span></label>
+                <label htmlFor="group-count">Groups <span> / {MAX_GROUPS} max</span></label>
                 <div className="class-stepper">
                   <Button type="button" aria-label="Decrease number of groups" disabled={loading || groups.length <= 1}
                     onClick={() => resizeGroups(groups.length - 1)} className="rounded-lg border border-gray-300 px-3 py-2 disabled:opacity-40">−</Button>
-                  <input id="group-count" type="number" min="1" max="10" step="1" value={groupCount} disabled={loading}
+                  <input id="group-count" type="number" min="1" max={MAX_GROUPS} step="1" value={groupCount} disabled={loading}
                     onChange={(event) => {
                       const value = event.target.value
                       setGroupCount(value)
-                      if (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 10) resizeGroups(Number(value))
+                      if (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_GROUPS) resizeGroups(Number(value))
                     }}
                     onBlur={() => resizeGroups(Number(groupCount) || groups.length)}
                     className="w-24 rounded-lg border border-gray-300 px-3 py-2 text-center" />
-                  <Button type="button" aria-label="Increase number of groups" disabled={loading || groups.length >= 10}
+                  <Button type="button" aria-label="Increase number of groups" disabled={loading || groups.length >= MAX_GROUPS}
                     onClick={() => resizeGroups(groups.length + 1)} className="rounded-lg border border-gray-300 px-3 py-2 disabled:opacity-40">+</Button>
                 </div>
               </div>
@@ -318,7 +325,7 @@ function CreateClass() {
                               ? { ...item, laboratory_id: labId, venue: name } : item))} />
                         </td>
                         <td className="px-3 py-3">
-                          <LecturerDropdown id={`group-${group.rowId}-lecturer`} staffList={staffList}
+                          <LecturerDropdown loading={staffLoading} id={`group-${group.rowId}-lecturer`} staffList={staffList}
                             selectedIds={group.staff_ids} disabled={loading}
                             onSelect={(id) => updateGroup(index, 'staff_ids', id === null ? [] : [id])} />
 
@@ -392,7 +399,7 @@ function CreateClass() {
 
           <div className="class-normal-lecturers">
             <label className="block">Lecturers</label>
-            <LecturerDropdown id="normal-lecturer" staffList={staffList.filter((staff) => !form.staff_ids.includes(Number(staff.id)))}
+            <LecturerDropdown loading={staffLoading} id="normal-lecturer" staffList={staffList.filter((staff) => !form.staff_ids.includes(Number(staff.id)))}
               selectedIds={[]} disabled={loading}
               onSelect={(id) => { if (id) setForm((previous) => ({ ...previous, staff_ids: [...previous.staff_ids, id] })) }} />
             {form.staff_ids.length > 0 && <ul className="class-selected-lecturers">

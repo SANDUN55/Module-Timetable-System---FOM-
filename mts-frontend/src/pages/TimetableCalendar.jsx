@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 import HolidayCalendarHeader from '../components/HolidayCalendarHeader'
 import HolidayCalendarDay from '../components/HolidayCalendarDay'
 import CalendarNowIndicator from '../components/CalendarNowIndicator'
@@ -9,7 +10,7 @@ import Card from '../components/ui/Card'
 import CalendarClassDetails from '../components/CalendarClassDetails'
 import CalendarEventContent from '../components/CalendarEventContent'
 import Button from '../components/ui/Button'
-import { confirmAction, useFeedbackState } from '../utils/feedback'
+import { confirmAction, confirmClassDeletion, confirmPostponement, useFeedbackState } from '../utils/feedback'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import FullCalendar from '@fullcalendar/react'
@@ -89,13 +90,13 @@ const addMinutes = (hhmm, extra) => {
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
 }
 
-const formatLongDate = (dateKey) => {
+const formatClassDate = (dateKey, style = 'long') => {
   if (!dateKey) return '-'
   const [y, m, d] = dateKey.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString(undefined, {
-    weekday: 'long',
+    weekday: style,
     day: 'numeric',
-    month: 'long',
+    month: style,
     year: 'numeric',
   })
 }
@@ -166,13 +167,8 @@ const toCalendarEvent = (item, canManage, user) => {
       dateKey,
       startTime,
       endTime,
-      moduleCode:
-        item.batch_module?.module?.code ||
-        item.module?.code ||
-        item.module_code ||
-        '-',
-      moduleName:
-        item.batch_module?.module?.name || item.module?.name || '',
+      moduleCode: withPhase(item.batch_module?.module?.code || item.module?.code || item.module_code || '-', item.batch_module?.module || item.module),
+      moduleName: item.batch_module?.module?.name || item.module?.name || '',
       activity:
         item.activity_type?.name ||
         item.activity_type?.title ||
@@ -338,7 +334,7 @@ function TimetableCalendar() {
 
   const deleteClass = async (data) => {
     if (!data.canEdit || isClassLocked(data) || busy) return
-    if (!await confirmAction(`Delete "${data.topic}" on ${formatLongDate(data.dateKey)} at ${data.startTime}? This removes it from the timetable.`)) return
+    if (!await confirmClassDeletion(`${data.topic} · ${formatClassDate(data.dateKey)} at ${data.startTime}`)) return
     setUpdating(true)
     try {
       await api.delete(`/classes/${data.id}`)
@@ -350,7 +346,7 @@ function TimetableCalendar() {
 
   const postponeClass = async (data) => {
     if (!data.canEdit || isClassLocked(data) || busy) return
-    if (!await confirmAction(`Postpone "${data.topic}"? It will disappear from the published calendar.`)) return
+    if (!await confirmPostponement(data.topic)) return
     setUpdating(true)
     try {
       await api.post(`/classes/${data.id}/postpone`)
@@ -386,11 +382,11 @@ function TimetableCalendar() {
     try {
       const original = info.event.extendedProps
       const confirmed = await confirmAction(original.topic, {
-        title: 'Do you want to shift this class?',
-        subtitle: [original.moduleCode, original.batch].filter(Boolean).join(' · '),
+        title: 'Reschedule class',
+        subtitle: [original.moduleCode, /^\d+$/.test(original.batch) ? `Batch ${original.batch}` : original.batch, original.group].filter(Boolean).join(' · '),
         schedules: [
-          { label: 'Current schedule', date: formatLongDate(toDateKey(original.class_date)), time: `${toTime(original.start_time, DEFAULT_START)} – ${toTime(original.end_time, DEFAULT_END)}` },
-          { label: 'New schedule', date: formatLongDate(payload.class_date), time: `${payload.start_time} – ${payload.end_time}` },
+          { label: 'Current schedule', date: formatClassDate(original.dateKey, 'short'), time: `${toTime(original.start_time, DEFAULT_START)} – ${toTime(original.end_time, DEFAULT_END)}` },
+          { label: 'New schedule', date: formatClassDate(payload.class_date, 'short'), time: `${payload.start_time} – ${payload.end_time}` },
         ],
       })
       if (!confirmed) {
@@ -451,7 +447,7 @@ function TimetableCalendar() {
     <Layout>
       <div className={`timetable-page compact-timetable${draggingClass ? ' timetable-dragging-class' : ''}`}>
         <div className="timetable-page-controls">
-          <label className="timetable-module-filter">Batch module<Select aria-label="Calendar batch module" className="mt-1" value={moduleId} disabled={busy} onChange={(event) => { const params = new URLSearchParams(searchParams); if (event.target.value) params.set('batch_module_id', event.target.value); else params.delete('batch_module_id'); setSearchParams(params) }}><option value="">All assigned modules</option>{modules.map((module) => <option key={module.id} value={module.id}>Batch {module.batch?.batch_number || module.batch?.code || module.batch_id} - {module.module?.name || module.module?.code}</option>)}</Select></label>
+          <label className="timetable-module-filter">Batch module<Select aria-label="Calendar batch module" className="mt-1" value={moduleId} disabled={busy} onChange={(event) => { const params = new URLSearchParams(searchParams); if (event.target.value) params.set('batch_module_id', event.target.value); else params.delete('batch_module_id'); setSearchParams(params) }}><option value="">All assigned modules</option>{modules.map((module) => <option key={module.id} value={module.id}>Batch {module.batch?.batch_number || module.batch?.code || module.batch_id} - {withPhase(module.module?.name || module.module?.code, module.module)}</option>)}</Select></label>
           {permissions.create && <Button type="button" variant="primary" onClick={() => openCreate()} disabled={!canCreate}>Add class</Button>}
           {canCreate && activeView === 'listWeek' && <Button type="button" onClick={() => changeCalendarView(window.innerWidth < 768 ? 'timeGridDay' : 'timeGridWeek')}>Drag to create</Button>}
           <Button type="button" onClick={reload} disabled={busy || refreshing}>{busy ? 'Updating…' : refreshing ? 'Refreshing…' : 'Refresh'}</Button>

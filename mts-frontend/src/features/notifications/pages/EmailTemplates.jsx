@@ -19,7 +19,7 @@ function TemplateEditor({ record, variables, onDirty }) {
   const dirty = JSON.stringify(fields) !== JSON.stringify(saved)
   const change = (next) => { setFields(next); onDirty(JSON.stringify(next) !== JSON.stringify(saved)) }
   const action = async (kind) => {
-    if (kind === 'restore' && !await confirmAction('Restore the default email template? This replaces the saved subject, heading and body.')) return
+    if (kind === 'restore' && !await confirmAction('This replaces the saved subject, heading and body.', { title: 'Restore default template?', action: 'Restore', icon: 'restore' })) return
     setBusy(kind); setError('')
     try {
       if (kind === 'preview') { const r = await notificationApi.preview(record.event_key, fields); setPreview(r.data.data) }
@@ -68,7 +68,7 @@ export default function EmailTemplates({ events }) {
   const [dirty, setDirty] = useState(false)
   const key = selection || resource.data?.data?.[0]?.event_key || ''
   const choose = async (value) => {
-    if (dirty && !await confirmAction('Discard unsaved template changes and switch to another event?')) return
+    if (dirty && !await confirmAction('Switching events will discard your template edits.', { title: 'Discard changes?', action: 'Discard', icon: 'trash' })) return
     setDirty(false); setSelection(value)
   }
   return <section>

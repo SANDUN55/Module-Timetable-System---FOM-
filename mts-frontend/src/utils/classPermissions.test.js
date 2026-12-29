@@ -8,6 +8,7 @@ const lesson = (assignment, status = 'draft') => ({ status, batch_module: { stat
 
 test('chairs can edit only classes in their assigned batch modules using the login API staff identity', () => {
   assert.equal(canEditClass(account(4), lesson({ chair_id: 11 })), true)
+  assert.equal(canEditClass(account(4), lesson({ chair_id: 12, deputy_chair_id: 11 })), true)
   assert.equal(canEditClass(account(4), lesson({ chair_id: '11' })), true)
   assert.equal(canEditClass(account(4), lesson({ chair_id: 12, co_chair_id: 11 })), false)
   assert.equal(canEditClass({ ...account(4), staff: null }, lesson({ chair_id: 11 })), false)

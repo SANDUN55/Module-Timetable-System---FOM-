@@ -80,8 +80,18 @@ Artisan::command('users:audit', function () {
     $this->table(['Check', 'Count'], collect($issues)->map(fn ($count, $label) => [$label, $count])->all());
 })->purpose('Read-only account identity audit before deploying centralized registration');
 
+if (config('staff_directory.enabled')) {
+    Schedule::command('directory:sync')->everyMinute()->withoutOverlapping(5);
+}
+
 Artisan::command('directory:sync', function () {
-    $counts = app(\App\Services\StaffDirectory::class)->sync();
+    try {
+        $counts = app(\App\Services\StaffDirectory::class)->sync();
+    } catch (\Throwable $exception) {
+        $this->error('Directory sync failed. Check the StaffMed connection and MTS schema.');
+        return 1;
+    }
+    foreach ($counts['review'] as $id => $reason) $this->warn("MTS staff #{$id}: {$reason}");
     $this->info("Synchronized {$counts['staff']} staff and {$counts['departments']} departments from staffmed.");
 })->purpose('Synchronize the existing staffmed directory without changing timetable staff IDs');
 

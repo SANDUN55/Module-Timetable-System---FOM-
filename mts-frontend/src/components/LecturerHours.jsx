@@ -1,3 +1,4 @@
+import { withPhase } from '../utils/moduleLabel.js'
 ﻿import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import Button from './ui/Button'
@@ -51,7 +52,7 @@ function SessionCards({ sessions, self }) {
   return <ul className="hours-session-cards" aria-label="Teaching sessions">
     {sessions.map((session) => <li key={`${session.id}:${session.lecturer_id}`}>
       <div className="hours-session-card-meta"><div><time dateTime={session.date}>{dateLabel(session.date, { day: 'numeric', month: 'short' })}</time><span>{session.start_time} – {session.end_time}</span></div><strong>{hours(session.minutes)}</strong></div>
-      <h3>{session.topic || session.module}</h3><p>Batch {session.batch} · {session.module}</p>
+      <h3>{session.topic || session.module}</h3><p>Batch {session.batch} · {withPhase(session.module, session)}</p>
       <footer>{!self && <span>{session.lecturer}</span>}<StatusBadge state={session.state} /></footer>
     </li>)}
   </ul>
@@ -92,7 +93,7 @@ export default function LecturerHours({ self, refreshKey }) {
   const sessions = data?.sessions || []
   const query = search.trim().toLowerCase()
   const filteredSessions = sessions.filter((session) => (sessionState === 'all' || session.state === sessionState)
-    && (!query || [session.topic, session.module, session.lecturer, session.date, dateLabel(session.date), `Batch ${session.batch}`]
+    && (!query || [session.topic, session.module, session.phase?.name, session.lecturer, session.date, dateLabel(session.date), `Batch ${session.batch}`]
       .filter(Boolean).join(' ').toLowerCase().includes(query)))
   const pagination = usePagination(filteredSessions, `${filterKey}:${query}:${sessionState}`)
   const summary = data?.summary
@@ -149,7 +150,7 @@ export default function LecturerHours({ self, refreshKey }) {
 
             <article className="hours-panel hours-modules" aria-labelledby="hours-modules-title">
               <header className="hours-panel-heading"><div><h2 id="hours-modules-title">Hours by module</h2><p>Teaching time across {self ? 'your ' : ''}batch modules.</p></div><span className="hours-count">{data.modules.length} modules</span></header>
-              {data.modules.length ? <><div className="hours-module-list">{data.modules.map((module) => <div key={module.id} className="hours-module-row"><div className="hours-module-label"><span className="hours-module-icon"><NavGlyph name="book" /></span><div><strong title={module.name}>{module.code || module.name}</strong><span>Batch {module.batch}{module.code ? ` · ${module.name}` : ''}</span></div><p><strong>{hours(module.held_minutes)}</strong><span> / {hours(total(module))} total</span></p></div><StackedBar row={module} max={maxModule} /></div>)}</div><Legend /></>
+              {data.modules.length ? <><div className="hours-module-list">{data.modules.map((module) => <div key={module.id} className="hours-module-row"><div className="hours-module-label"><span className="hours-module-icon"><NavGlyph name="book" /></span><div><strong title={withPhase(module.name, module)}>{withPhase(module.code || module.name, module)}</strong><span>Batch {module.batch}{module.code ? ` · ${module.name}` : ''}</span></div><p><strong>{hours(module.held_minutes)}</strong><span> / {hours(total(module))} total</span></p></div><StackedBar row={module} max={maxModule} /></div>)}</div><Legend /></>
                 : <EmptyReport title="No teaching sessions yet">Module hours will appear when classes are scheduled in this period.</EmptyReport>}
             </article>
           </div>
@@ -161,7 +162,7 @@ export default function LecturerHours({ self, refreshKey }) {
           <article className="hours-panel hours-sessions" aria-labelledby="hours-sessions-title"><header className="hours-panel-heading"><div><h2 id="hours-sessions-title">Session breakdown <span className="hours-count">{data.session_count}</span></h2><p>{self ? 'Your classes, durations and confirmation status.' : 'Explore individual classes and lecturer sessions.'}</p></div><span className="hours-heading-icon"><NavGlyph name="calendar" /></span></header>
             <div className="hours-session-controls"><label className="hours-session-search"><ReportIcon name="search" /><span className="sr-only">Search sessions</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={self ? 'Search topic, module, batch or date…' : 'Search topic, module, lecturer or date…'} />{search && <button type="button" onClick={() => setSearch('')} aria-label="Clear session search"><NavGlyph name="close" /></button>}</label><div className="hours-status-control"><Select aria-label="Session confirmation status" value={sessionState} onValueChange={setSessionState} searchable={false}><option value="all">All statuses</option>{states.map((state) => <option key={state.key} value={state.key}>{state.label}</option>)}</Select></div>{hasSessionFilters && <button type="button" className="hours-clear-filters" onClick={resetSessionFilters}>Clear filters</button>}</div>
             {data.session_count > sessions.length && <p className="hours-session-limit">Search and filters apply to the latest {sessions.length} lecturer sessions. Summary totals include the full selected period.</p>}
-            {filteredSessions.length ? <><div className="hours-table-scroll hours-session-table-scroll" tabIndex={0} role="region" aria-label="Session breakdown table"><Table className="hours-table hours-session-table"><thead><tr>{['Date & time', 'Class / module', ...(!self ? ['Lecturer'] : []), 'Duration', 'Confirmation'].map((heading) => <th key={heading} scope="col">{heading}</th>)}</tr></thead><tbody>{pagination.paginated.map((session) => <tr key={`${session.id}:${session.lecturer_id}`}><td><strong className="hours-cell-title hours-nowrap">{dateLabel(session.date, { day: 'numeric', month: 'short' })}</strong><span className="hours-cell-detail hours-nowrap">{session.start_time} – {session.end_time}</span></td><td><strong className="hours-cell-title">{session.topic || session.module}</strong><span className="hours-cell-detail">Batch {session.batch} · {session.module}</span></td>{!self && <td className="hours-session-lecturer">{session.lecturer}</td>}<td className="hours-duration">{hours(session.minutes)}</td><td><StatusBadge state={session.state} /></td></tr>)}</tbody></Table></div><SessionCards sessions={pagination.paginated} self={self} /><Pagination {...pagination.controls} /></>
+            {filteredSessions.length ? <><div className="hours-table-scroll hours-session-table-scroll" tabIndex={0} role="region" aria-label="Session breakdown table"><Table className="hours-table hours-session-table"><thead><tr>{['Date & time', 'Class / module', ...(!self ? ['Lecturer'] : []), 'Duration', 'Confirmation'].map((heading) => <th key={heading} scope="col">{heading}</th>)}</tr></thead><tbody>{pagination.paginated.map((session) => <tr key={`${session.id}:${session.lecturer_id}`}><td><strong className="hours-cell-title hours-nowrap">{dateLabel(session.date, { day: 'numeric', month: 'short' })}</strong><span className="hours-cell-detail hours-nowrap">{session.start_time} – {session.end_time}</span></td><td><strong className="hours-cell-title">{session.topic || session.module}</strong><span className="hours-cell-detail">Batch {session.batch} · {withPhase(session.module, session)}</span></td>{!self && <td className="hours-session-lecturer">{session.lecturer}</td>}<td className="hours-duration">{hours(session.minutes)}</td><td><StatusBadge state={session.state} /></td></tr>)}</tbody></Table></div><SessionCards sessions={pagination.paginated} self={self} /><Pagination {...pagination.controls} /></>
               : <><EmptyReport title={hasSessionFilters ? 'No matching sessions' : 'No sessions in this period'}>{hasSessionFilters ? 'Try another search or status to find the sessions you need.' : 'Choose another reporting period to explore your teaching history.'}</EmptyReport>{hasSessionFilters && <div className="hours-empty-action"><Button onClick={resetSessionFilters}>Clear filters</Button></div>}</>}
           </article>
 

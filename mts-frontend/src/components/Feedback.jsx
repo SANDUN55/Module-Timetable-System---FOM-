@@ -1,3 +1,4 @@
+import TimetableIcon from './ui/TimetableIcon'
 import Button from './ui/Button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -15,6 +16,39 @@ function Toast({ item, dismiss }) {
     <span className="ui-toast-icon" aria-hidden="true">{item.type === 'error' ? '!' : item.type === 'info' ? 'i' : '✓'}</span>
     <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-900">{item.type === 'error' ? 'Please check' : item.type === 'info' ? 'Cancelled' : 'Success'}</p><p className="mt-1 break-words text-sm leading-5 text-slate-600">{item.message}</p></div>
     <Button type="button" aria-label="Dismiss notification" onClick={() => dismiss(item.id)} className="ui-icon-button shrink-0 text-slate-400"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18" /></svg></Button>
+  </div>
+}
+
+function ScheduleComparison({ title, message, subtitle, schedules }) {
+  const dateOnly = schedules[0].time === schedules[1].time
+  return <div className="ui-shift-body">
+    <header>
+      <span className="ui-shift-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v3M7 2v4m9-4v4M3 9h17" />
+          <circle cx="17" cy="17" r="5" /><path d="M17 14.5V17l1.8 1" />
+        </svg>
+      </span>
+      <div>
+        <h2 id="confirmation-title">{title}</h2>
+        <p id="shift-subtitle" className="ui-shift-subtitle">{subtitle}</p>
+      </div>
+    </header>
+    <p id="confirmation-message" className="ui-shift-topic">{message}</p>
+    <div id="shift-schedules" className="ui-shift-schedules">
+      {schedules.map(({ label, date, time }) => (
+        <section key={label} className="ui-shift-schedule" aria-label={label}>
+          <h3>{label}</h3>
+          <p>{dateOnly ? time : date}</p>
+          <strong className={dateOnly ? 'ui-shift-date' : undefined}>{dateOnly ? date : time}</strong>
+        </section>
+      ))}
+      <span className="ui-shift-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </svg>
+      </span>
+    </div>
   </div>
 }
 
@@ -66,6 +100,22 @@ export default function Feedback() {
   }, [confirmation, finish])
   return createPortal(<>
     <div className="ui-toast-stack" aria-label="Notifications">{toasts.map((item) => <Toast key={item.id} item={item} dismiss={dismiss} />)}</div>
-    {confirmation && <div className="ui-dialog-backdrop"><section ref={dialog} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby="confirmation-message" className={`ui-confirm-card${confirmation.schedules ? ' ui-shift-confirm' : ''}`}><div className="p-6"><div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-700" aria-hidden="true">!</div><h2 id="confirmation-title" className="text-lg font-bold text-slate-900">{confirmation.title || 'Confirm action'}</h2><p id="confirmation-message" className="mt-2 break-words text-sm leading-6 text-slate-600">{confirmation.message}</p>{confirmation.subtitle && <p className="ui-shift-subtitle">{confirmation.subtitle}</p>}{confirmation.schedules && <div className="ui-shift-schedules">{confirmation.schedules.map((schedule) => <section key={schedule.label} className="ui-shift-schedule" aria-label={schedule.label}><h3>{schedule.label}</h3><p>{schedule.date}</p><strong>{schedule.time}</strong></section>)}</div>}</div><div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4"><Button type="button" className="ui-button ui-button-secondary" onClick={() => finish(false)}>Cancel</Button><Button type="button" className="ui-button ui-button-primary" onClick={() => finish(true)}>Confirm</Button></div></section></div>}
+    {confirmation && <div className="ui-dialog-backdrop">
+      <section ref={dialog} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby={confirmation.schedules ? 'shift-subtitle confirmation-message shift-schedules' : 'confirmation-message'}
+        className={`ui-confirm-card${confirmation.schedules ? ' ui-shift-confirm' : ''}`}>
+        {confirmation.schedules ? <ScheduleComparison {...confirmation} /> : <div className="ui-confirm-body">
+          <span className="ui-confirm-icon"><TimetableIcon name={confirmation.icon || 'calendar'} className="size-6" /></span>
+          <div>
+            <h2 id="confirmation-title">{confirmation.title || 'Confirm action'}</h2>
+            <p id="confirmation-message">{confirmation.message}</p>
+            {confirmation.subtitle && <p>{confirmation.subtitle}</p>}
+          </div>
+        </div>}
+        <div className={confirmation.schedules ? 'ui-shift-actions' : 'ui-confirm-actions'}>
+          <Button type="button" variant="secondary" onClick={() => finish(false)}>{confirmation.cancelLabel || 'Cancel'}</Button>
+          <Button type="button" variant="primary" onClick={() => finish(true)}>{confirmation.schedules ? 'Move class' : confirmation.action || 'Confirm'}</Button>
+        </div>
+      </section>
+    </div>}
   </>, document.body)
 }

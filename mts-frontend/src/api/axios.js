@@ -19,6 +19,9 @@ api.interceptors.request.use((config) => {
 })
 
 api.interceptors.response.use((response) => {
+  if (response.data?.directory_stale && Number(response.config.params?.page || 1) === 1) {
+    notify('StaffMed is unavailable. Showing the last synchronized staff list.', 'warning')
+  }
   const method = response.config.method?.toLowerCase()
   if (!response.config.silentSuccess && ['post', 'put', 'patch', 'delete'].includes(method) && !response.config.url?.startsWith('/auth/') && response.data?.success !== false) {
     notify(response.data?.message || (method === 'delete' ? 'Removed successfully.' : 'Changes saved successfully.'), 'success', true)

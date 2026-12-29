@@ -6,8 +6,9 @@ const { createBrowser, artifactDirectory } = require('./support/browser.cjs')
 const role = { id: 2, canonical_id: 2, name: 'System Admin' }
 const user = { id: 98, name: 'Preview Admin', role, roles: [role], active_role: role, permissions: [] }
 const batch = { id: 1, batch_number: 34, is_active: true, is_completed: false }
-const moduleRecord = { id: 1, code: 'MED01', name: 'Anatomy', is_active: true }
+const moduleRecord = { id: 1, code: 'MED01', name: 'Anatomy', phase: { name: 'Phase I' }, is_active: true }
 const chair = { id: 1, first_name: 'Module', last_name: 'Convener', eligible_roles: [4] }
+const deputy = { id: 3, first_name: 'Second', last_name: 'Convener', designation: 'Senior Lecturer', eligible_roles: [4, 5, 6] }
 const manager = { id: 2, first_name: 'Timetable', last_name: 'Manager', eligible_roles: [5] }
 const representatives = [{ id: 11, batch_id: 1, student_id: 'ST11', name: 'Existing Representative' }, { id: 12, batch_id: 1, student_id: 'ST12', name: 'Available Representative' }]
 const assignment = { id: 1, batch_id: 1, module_id: 1, chair_id: 1, co_chair_id: 2, batch, module: moduleRecord, chair, co_chair: manager, status: 'draft', is_active: true, representatives: [representatives[0]] }
@@ -34,7 +35,7 @@ async function run() {
         if (route === '/batch-modules' && state.failList) { responseCode = 503; payload = {} }
         else if (route === '/staff-options' && state.failChoices) { responseCode = 503; payload = { message: 'Assignment choices are temporarily unavailable.' } }
         else {
-          const fixtures = { '/batch-representatives': representatives, '/auth/me': user, '/batches': [batch], '/modules': [moduleRecord], '/staff-options': [chair, manager], '/batch-modules': state.items, '/batch-modules/1': state.items[0], '/reschedule-request-notifications': { count: 0, requests: [] } }
+          const fixtures = { '/batch-representatives': representatives, '/auth/me': user, '/batches': [batch], '/modules': [moduleRecord], '/staff-options': [chair, manager, deputy], '/batch-modules': state.items, '/batch-modules/1': state.items[0], '/reschedule-request-notifications': { count: 0, requests: [] } }
           payload = { success: true, data: fixtures[route] || [] }
         }
       } else {
@@ -43,6 +44,7 @@ async function run() {
         if (request.method === 'PUT') assert.deepEqual(JSON.parse(request.postData).representative_ids, [12], 'Editing saves the changed representative selection')
         if (request.method === 'POST') {
           const values = JSON.parse(request.postData)
+          assert.equal(values.deputy_chair_id, 3, 'Creation sends the selected co-chair')
           assert.equal(values.start_date, '2098-06-01', 'Creation sends the selected start date')
           assert.equal(values.end_date, '2098-06-30', 'Creation sends the selected end date')
         }
@@ -132,12 +134,14 @@ async function run() {
       await click('[aria-label="Close assignment dialog"]')
       state.failChoices = false
       await clickText('main button', 'Create Batch Module')
-      await until("document.querySelector('#create-chair-id-native')?.options.length===2")
-      for (const [name, value] of [['batch-id', '1'], ['module-id', '1'], ['chair-id', '1'], ['co-chair-id', '2']]) await choose(`#create-${name}-native`, value)
+      await until("document.querySelector('#create-chair-id-native')?.options.length===3")
+      assert.match(await evaluate("document.querySelector('main tbody').textContent"), /Anatomy .* Phase I/)
+      assert.match(await evaluate("document.querySelector('#create-module-id-native').textContent"), /MED01 .* Anatomy .* Phase I/)
+      for (const [name, value] of [['batch-id', '1'], ['module-id', '1'], ['chair-id', '1'], ['deputy-chair-id', '3'], ['co-chair-id', '2']]) await choose(`#create-${name}-native`, value)
       await checkDates('[role=dialog] form')
       await click('[role=dialog] button[type=submit]')
       await assertAlert('[role=dialog] [role=alert]', createDetails)
-      assert.deepEqual(await evaluate("[...document.querySelectorAll('[role=dialog] select')].map(select=>select.value)"), ['1', '1', '1', '2'], 'Failed creation preserves the selections')
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('[role=dialog] select')].map(select=>select.value)"), ['1', '1', '1', '3', '2'], 'Failed creation preserves the selections')
       assert.deepEqual(await evaluate("[...document.querySelectorAll('[role=dialog] input[type=date]')].map(input=>input.value)"), ['2098-06-01', '2098-06-30'], 'Failed creation preserves the dates')
       if (width === 390) {
         const screenshot = await send('Page.captureScreenshot', { format: 'png' })
@@ -190,8 +194,8 @@ async function run() {
 
       state.failWrites = true
       await navigate('/batch-modules/create')
-      await until("document.querySelector('main form select[name=chair_id]')?.options.length===2")
-      for (const [name, value] of [['batch_id', '1'], ['module_id', '1'], ['chair_id', '1'], ['co_chair_id', '2']]) await choose(`main form select[name=${name}]`, value)
+      await until("document.querySelector('main form select[name=chair_id]')?.options.length===3")
+      for (const [name, value] of [['batch_id', '1'], ['module_id', '1'], ['chair_id', '1'], ['deputy_chair_id', '3'], ['co_chair_id', '2']]) await choose(`main form select[name=${name}]`, value)
       await checkDates('main form')
       await click('main form button[type=submit]')
       await assertAlert('main form [role=alert]', createDetails)
