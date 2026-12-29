@@ -1,3 +1,4 @@
+import './Classes.css'
 import { withPhase } from '../utils/moduleLabel.js'
 import useClassStartClock from '../hooks/useClassStartClock'
 import FilterPanel from '../components/ui/FilterPanel'
@@ -235,7 +236,7 @@ function TentativeTimetable() {
   return (
     <Layout>
       <div className="min-h-full bg-gray-50 p-4 sm:p-6">
-        <div className="mx-auto max-w-[1600px]">
+        <div className="tentative-page mx-auto max-w-[1600px]">
           <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#7A0019]">Timetable management</p>
@@ -282,44 +283,77 @@ function TentativeTimetable() {
                 <EmptyState description={<>{classes.length ? 'Try another search or status.' : 'New class drafts will appear here.'}</>}>{classes.length ? 'No classes match these filters' : 'No draft or tentative classes'}</EmptyState>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <Table className="w-full min-w-[1050px] text-left text-sm">
-                  <thead><tr className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                    {canPublishClasses && <th className="w-12 px-5 py-3"><span className="sr-only">Select class</span></th>}
-                    <th className="px-5 py-3 font-semibold">Schedule</th><th className="px-5 py-3 font-semibold">Class</th><th className="px-5 py-3 font-semibold">Batch / module</th><th className="px-5 py-3 font-semibold">Activity</th><th className="px-5 py-3 font-semibold">Venue</th><th className="px-5 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Actions</th>
-                  </tr></thead>
-                  <tbody className="divide-y divide-gray-100">
+              <div className="classes-results-view">
+                <Table responsive={false} aria-label="Tentative classes" className="classes-fit-table w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Schedule</th>
+                      <th className="px-4 py-3">Class</th>
+                      <th className="px-4 py-3">Module / Batch</th>
+                      <th className="px-4 py-3">Activity</th>
+                      <th className="px-4 py-3">Lecturers</th>
+                      <th className="px-4 py-3">Venue</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
                     {pagination.paginated.map((classItem) => {
                       const status = String(classItem.status || 'draft').toLowerCase()
                       const module = classItem.batch_module?.module
                       const batchNumber = classItem.batch_module?.batch?.batch_number ?? '-'
+                      const lecturers = classItem.staff || []
+                      const lecturerNames = lecturers.map((person) => [person.title, person.first_name, person.last_name].filter(Boolean).join(' ')).join(', ') || 'Not assigned'
+                      const actions = (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <ClassLockBadge classItem={classItem} />
+                          {canEditClass(user, classItem) && (status === 'draft'
+                            ? <Button size="compact" as={Link} to={`/classes/${classItem.id}/edit`} state={{ backgroundLocation: location }} title="Edit class">Edit</Button>
+                            : <ActionIcon action="edit" as={Link} to={`/classes/${classItem.id}/edit`} state={{ backgroundLocation: location }} title="Edit class" />)}
+                          {canEditClass(user, classItem) && (status === 'draft'
+                            ? <Button size="compact" variant="danger" type="button" onClick={() => handleDelete(classItem)} title="Delete draft class">Delete</Button>
+                            : <ActionIcon action="delete" type="button" onClick={() => handleDelete(classItem)} title="Delete class" />)}
+                          {canEditClass(user, classItem) && !['draft', 'conducted', 'cancelled', 'postponed'].includes(status) && <ActionIcon action="postpone" type="button" onClick={() => handlePostpone(classItem.id)} title="Postpone class" />}
+                          {(canPublishClass(classItem) || (status === 'draft' && canPublishAssignment(classItem))) && status !== 'published' && <Button size="compact" type="button" onClick={() => handlePublish(classItem.id)} disabled={publishing || !canPublishClass(classItem)} title={canPublishClass(classItem) ? 'Publish class' : 'Update the draft date and time before publishing'} className="rounded-lg bg-[#7A0019] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#620015]">Publish</Button>}
+                        </div>
+                      )
                       return (
                         <tr key={classItem.id} className={selected.includes(classItem.id) ? 'bg-[#7A0019]/5' : 'hover:bg-gray-50/80'}>
-                          {canPublishClasses && <td className="px-5 py-4"><input type="checkbox" aria-label={`Select ${classItem.topic || 'class'} for batch ${batchNumber}`} checked={selected.includes(classItem.id)} disabled={publishing || !canPublishClass(classItem)} onChange={() => setSelectedIds((current) => current.includes(classItem.id) ? current.filter((id) => id !== classItem.id) : [...current, classItem.id])} className="h-4 w-4 accent-[#7A0019]" /></td>}
-                          <td className="whitespace-nowrap px-5 py-4"><p className="font-medium text-gray-900">{formatDate(classItem.class_date)}</p><p className="mt-1 text-xs tabular-nums text-gray-500">{formatTime(classItem.start_time)} – {formatTime(classItem.end_time)}</p></td>
-                          <td className="max-w-[230px] px-5 py-4"><p className="truncate font-semibold text-gray-900">{classItem.topic || 'Untitled class'}</p>{classItem.group_name && <p className="mt-1 text-xs text-gray-500">{classItem.group_name}</p>}</td>
-                          <td className="px-5 py-4"><p className="font-semibold text-[#7A0019]">Batch {batchNumber}</p><p className="mt-1 text-xs text-gray-500">{withPhase(module?.code || '-', module)}{module?.name ? ` · ${module.name}` : ''}</p></td>
-                          <td className="px-5 py-4 text-gray-700">{classItem.activity_type?.name || '-'}</td>
+                          <td>
+                            {canPublishClasses && <input type="checkbox" aria-label={`Select ${classItem.topic || 'class'} for batch ${batchNumber}`} checked={selected.includes(classItem.id)} disabled={publishing || !canPublishClass(classItem)} onChange={() => setSelectedIds((current) => current.includes(classItem.id) ? current.filter((id) => id !== classItem.id) : [...current, classItem.id])} className="h-4 w-4 accent-[#7A0019]" />}
+                            <p className="font-semibold text-slate-800">{formatDate(classItem.class_date)}</p>
+                            <p className="mt-1 text-xs tabular-nums text-slate-500">{formatTime(classItem.start_time)} – {formatTime(classItem.end_time)}</p>
+                          </td>
+                          <td className="max-w-[240px] px-4 py-4">
+                            <p className="classes-topic-title font-semibold text-slate-900" title={classItem.topic || 'Untitled class'}>{classItem.topic || 'Untitled class'}</p>
+                            {classItem.group_name && <p className="mt-1 text-xs text-slate-500">{classItem.group_name}</p>}
+                            <div className="classes-phone-details">
+                              <p><strong>{withPhase(module?.code || 'No module', module)}</strong>{module?.name && <> · {module.name}</>}</p>
+                              <p>Batch {classItem.batch_module?.batch?.batch_number ?? '—'}</p>
+                              <p><span>Activity</span>{classItem.activity_type?.name || 'Not assigned'}</p>
+                              <p><span>Lecturers</span>{lecturerNames}</p>
+                              <p><span>Venue</span>{classItem.venue || 'Not assigned'}</p>
+                              <div className="classes-phone-actions">{actions}</div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-4">
+                            <p className="font-semibold text-slate-800">{withPhase(module?.code || '-', module)}</p>
+                            <p className="mt-1 max-w-[180px] truncate text-xs text-slate-600">{module?.name || 'Module name unavailable'}</p>
+                            <p className="mt-1 text-xs text-slate-400">Batch {classItem.batch_module?.batch?.batch_number ?? '-'}</p>
+                          </td>
+                          <td className="px-4 py-4 text-slate-700">{classItem.activity_type?.name || '-'}</td>
+                          <td>{lecturerNames}</td>
                           <td className="px-5 py-4 text-gray-600">{classItem.venue || '-'}</td>
                           <td className="px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusStyle(status)}`}>{getStatusText(status)}</span>{status === 'draft' && isClassLocked(classItem) && <p className="mt-1 text-xs text-amber-700">Start time passed</p>}</td>
-                          <td className="px-5 py-4"><div className="flex flex-wrap items-center justify-end gap-1.5">
-                            <ClassLockBadge classItem={classItem} />
-                            {canEditClass(user, classItem) && (status === 'draft'
-                              ? <Button size="compact" as={Link} to={`/classes/${classItem.id}/edit`} state={{ backgroundLocation: location }} title="Edit class">Edit</Button>
-                              : <ActionIcon action="edit" as={Link} to={`/classes/${classItem.id}/edit`} state={{ backgroundLocation: location }} title="Edit class" />)}
-                            {canEditClass(user, classItem) && (status === 'draft'
-                              ? <Button size="compact" variant="danger" type="button" onClick={() => handleDelete(classItem)} title="Delete draft class">Delete</Button>
-                              : <ActionIcon action="delete" type="button" onClick={() => handleDelete(classItem)} title="Delete class" />)}
-                            {canEditClass(user, classItem) && !['draft', 'conducted', 'cancelled', 'postponed'].includes(status) && <ActionIcon action="postpone" type="button" onClick={() => handlePostpone(classItem.id)} title="Postpone class" />}
-                            {(canPublishClass(classItem) || (status === 'draft' && canPublishAssignment(classItem))) && status !== 'published' && <Button size="compact" type="button" onClick={() => handlePublish(classItem.id)} disabled={publishing || !canPublishClass(classItem)} title={canPublishClass(classItem) ? 'Publish class' : 'Update the draft date and time before publishing'} className="rounded-lg bg-[#7A0019] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#620015]">Publish</Button>}
-                          </div></td>
+                          <td className="[&>div]:justify-end">{actions}</td>
                         </tr>
                       )
                     })}
                   </tbody>
                 </Table>
               
-            <Pagination {...pagination.controls} /></div>
+                <Pagination {...pagination.controls} />
+              </div>
             )}
           </Card>
         </div>
