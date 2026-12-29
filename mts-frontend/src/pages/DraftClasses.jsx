@@ -1,3 +1,5 @@
+import './Classes.css'
+import ActionIcon from '../components/ui/ActionIcon'
 import { withPhase } from '../utils/moduleLabel.js'
 import useClassStartClock from '../hooks/useClassStartClock'
 import FilterPanel from '../components/ui/FilterPanel'
@@ -206,7 +208,7 @@ function PublishedClasses() {
 
       <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
 
-        <div className="max-w-[1600px] mx-auto">
+        <div className="max-w-[1600px] mx-auto published-page">
 
           {/* ========================================= */}
           {/* HEADER */}
@@ -453,332 +455,75 @@ function PublishedClasses() {
 
             ) : (
 
-              <div className="overflow-x-auto">
-
-                <Table className="w-full min-w-[1100px]">
-
-                  <thead>
-
-                    <tr className="bg-gray-50 border-b border-gray-200">
-
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Date
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Time
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Class
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Module
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Activity
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Venue
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Status
-                      </th>
-
-                      <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-
+              <div className="classes-results-view">
+                <Table responsive={false} aria-label="Published classes" className="classes-fit-table w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Schedule</th>
+                      <th className="px-4 py-3">Class</th>
+                      <th className="px-4 py-3">Module / Batch</th>
+                      <th className="px-4 py-3">Activity</th>
+                      <th className="px-4 py-3">Lecturers</th>
+                      <th className="px-4 py-3">Venue</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
-
                   </thead>
-
-                  <tbody className="divide-y divide-gray-100">
-
-                    {pagination.paginated.map((c) => (
-
-                      <tr
-                        key={c.id}
-                        className="hover:bg-gray-50 transition"
-                      >
-
-                        {/* DATE */}
-
-                        <td className="px-5 py-4">
-
-                          <div className="font-medium text-gray-900">
-                            {formatDate(c.class_date)}
-                          </div>
-
-                        </td>
-
-                        {/* TIME */}
-
-                        <td className="px-5 py-4">
-
-                          <div className="inline-flex items-center gap-2">
-
-                            <svg
-                              className="w-4 h-4 text-gray-400"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <circle
-                                cx="12"
-                                cy="12"
-                                r="9"
-                              />
-
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M12 7v5l3 2"
-                              />
-                            </svg>
-
-                            <span className="text-sm text-gray-700">
-                              {formatTime(c.start_time)}
-                              {' - '}
-                              {formatTime(c.end_time)}
-                            </span>
-
-                          </div>
-
-                        </td>
-
-                        {/* CLASS */}
-
-                        <td className="px-5 py-4">
-
-                          <div className="max-w-[220px]">
-
-                            <p className="font-semibold text-gray-900 truncate">
-                              {c.topic || 'Untitled Class'}
-                            </p>
-
-                            {c.group_name && (
-
-                              <p className="text-xs text-gray-500 mt-1">
-                                Group: {c.group_name}
-                              </p>
-
-                            )}
-
-                          </div>
-
-                        </td>
-
-                        {/* MODULE */}
-
-                        <td className="px-5 py-4">
-
-                          <div>
-
-                            <span className="inline-flex px-2.5 py-1 rounded-lg bg-[#7A0019]/10 text-[#7A0019] text-xs font-bold">
-
-                              {withPhase(getModule(c), c.batch_module?.module || c.module)}
-
-                            </span>
-
-                            {getModuleName(c) && (
-
-                              <p className="text-xs text-gray-500 mt-1 max-w-[180px] truncate">
-                                {getModuleName(c)}
-                              </p>
-
-                            )}
-
-                          </div>
-
-                        </td>
-
-                        {/* ACTIVITY */}
-
-                        <td className="px-5 py-4">
-
-                          <span className="text-sm text-gray-700">
-                            {getActivity(c)}
-                          </span>
-
-                        </td>
-
-                        {/* VENUE */}
-
-                        <td className="px-5 py-4">
-
-                          <div className="flex items-center gap-2">
-
-                            <svg
-                              className="w-4 h-4 text-gray-400 shrink-0"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M17.657 16.657L13.414 21l-4.243-4.343a8 8 0 1111.314 0z"
-                              />
-
-                              <circle
-                                cx="12"
-                                cy="11"
-                                r="3"
-                              />
-                            </svg>
-
-                            <span className="text-sm text-gray-700 max-w-[160px] truncate">
-                              {c.venue || 'Not assigned'}
-                            </span>
-
-                          </div>
-
-                        </td>
-
-                        {/* STATUS */}
-
-                        <td className="px-5 py-4">
-
-                          <span className="inline-flex w-max shrink-0 items-center whitespace-nowrap px-2.5 py-1 rounded-full bg-green-50 text-green-700 text-xs font-semibold">
-
-                            <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-green-500 mr-2" />
-
-                            Published
-
-                          </span>
-
-                        </td>
-
-                        {/* ACTIONS */}
-
-                        <td className="px-5 py-4">
-
-                          <div className="flex items-center justify-end gap-2">
-                            <ClassLockBadge classItem={c} />
-
-                            {/* EDIT */}
-
-                            {canEditClass(user, c) && (
-                              <Button as={Link}
-                                to={`/classes/${c.id}/edit`}
-                                state={{ backgroundLocation: location }}
-                                title="Edit class"
-                                aria-label="Edit class"
-                                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-[#7A0019] hover:border-[#7A0019] hover:bg-[#7A0019]/5 transition"
-                              >
-
-                              <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="2"
-                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
-                                />
-                              </svg>
-
-                              </Button>
-                            )}
-
-                            {/* RESCHEDULE */}
-
-                            {canManageClass(c) && (
-                              <Button as={Link}
-                                to={`/classes/${c.id}/schedule`}
-                                state={{ backgroundLocation: location }}
-                                title="Reschedule class"
-                                aria-label="Reschedule class"
-                                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50 transition"
-                              >
-
-                              <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="2"
-                                  d="M8 7V3m8 4V3m-9 4h10a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2z"
-                                />
-
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="2"
-                                  d="M16 16l2 2 4-4"
-                                />
-                              </svg>
-
-                              </Button>
-                            )}
-
-                            {canEditClass(user, c) && (
-                              <Button
-                                type="button"
-                                title="Postpone class"
-                                aria-label="Postpone class"
-                                onClick={() => handlePostpone(c)}
-                                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-amber-700 hover:border-amber-300 hover:bg-amber-50 transition"
-                              >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                              </Button>
-                            )}
-
-                            {/* DELETE */}
-
-                            {canEditClass(user, c) && <Button
-                              type="button"
-                              title="Delete class"
-                              onClick={() => { setDeleteError(''); setDeleteClass(c) }}
-                              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition"
-                            >
-
-                              <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="2"
-                                  d="M6 7h12M10 11v6m4-6v6M9 7V4h6v3m-8 0l1 13h8l1-13"
-                                />
-                              </svg>
-
-                            </Button>}
-
-                          </div>
-
-                        </td>
-
-                      </tr>
-
-                    ))}
-
+                  <tbody className="divide-y divide-slate-100">
+                    {pagination.paginated.map((classItem) => {
+                      const module = classItem.batch_module?.module || classItem.module
+                      const moduleLabel = withPhase(getModule(classItem), module)
+                      const moduleName = getModuleName(classItem)
+                      const batchNumber = classItem.batch_module?.batch?.batch_number ?? '-'
+                      const lecturers = classItem.staff || []
+                      const lecturerNames = lecturers.map((person) => [person.title, person.first_name, person.last_name].filter(Boolean).join(' ')).join(', ') || 'Not assigned'
+                      const actions = (
+                        <div className="classes-action-buttons">
+                          <ClassLockBadge classItem={classItem} />
+                          {canEditClass(user, classItem) && <ActionIcon action="edit" as={Link} to={`/classes/${classItem.id}/edit`} state={{ backgroundLocation: location }} title="Edit class" />}
+                          {canManageClass(classItem) && <ActionIcon action="schedule" as={Link} to={`/classes/${classItem.id}/schedule`} state={{ backgroundLocation: location }} title="Reschedule class" />}
+                          {canEditClass(user, classItem) && <>
+                            <ActionIcon action="postpone" type="button" onClick={() => handlePostpone(classItem)} title="Postpone class" />
+                            <ActionIcon action="delete" type="button" onClick={() => { setDeleteError(''); setDeleteClass(classItem) }} title="Delete class" />
+                          </>}
+                        </div>
+                      )
+                      return (
+                        <tr key={classItem.id} className="hover:bg-slate-50">
+                          <td>
+                            <p className="font-semibold text-slate-800">{formatDate(classItem.class_date)}</p>
+                            <p className="mt-1 text-xs tabular-nums text-slate-500">{formatTime(classItem.start_time)} – {formatTime(classItem.end_time)}</p>
+                          </td>
+                          <td className="max-w-[240px] px-4 py-4">
+                            <p className="classes-topic-title font-semibold text-slate-900" title={classItem.topic || 'Untitled class'}>{classItem.topic || 'Untitled class'}</p>
+                            {classItem.group_name && <p className="mt-1 text-xs text-slate-500">{classItem.group_name}</p>}
+                            <div className="classes-phone-details">
+                              <p><strong>{moduleLabel}</strong>{moduleName && <> · {moduleName}</>}</p>
+                              <p>Batch {batchNumber}</p>
+                              <p><span>Activity</span>{getActivity(classItem)}</p>
+                              <p><span>Lecturers</span>{lecturerNames}</p>
+                              <p><span>Venue</span>{classItem.venue || 'Not assigned'}</p>
+                              <div className="classes-phone-actions">{actions}</div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-4">
+                            <p className="font-semibold text-slate-800">{moduleLabel}</p>
+                            <p className="mt-1 max-w-[180px] truncate text-xs text-slate-600">{moduleName || 'Module name unavailable'}</p>
+                            <p className="mt-1 text-xs text-slate-400">Batch {batchNumber}</p>
+                          </td>
+                          <td className="px-4 py-4 text-slate-700">{getActivity(classItem)}</td>
+                          <td>{lecturerNames}</td>
+                          <td className="px-5 py-4 text-gray-600">{classItem.venue || '-'}</td>
+                          <td><span className="inline-flex rounded-full bg-green-50 font-semibold text-green-700">Published</span></td>
+                          <td>{actions}</td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
-
                 </Table>
-
               
-            <Pagination {...pagination.controls} /></div>
+                <Pagination {...pagination.controls} />
+              </div>
 
             )}
 

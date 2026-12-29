@@ -61,11 +61,20 @@
 }
 
 @media (min-width: 768px) and (max-height: 900px) {
+  .published-page > :is(.mb-8, .mb-6),
   .tentative-page > :is(header, section, .ui-filter-panel) { margin-bottom: 12px; }
-  .tentative-page .ui-card-stat { min-height: 0; padding: 10px 16px; }
-  .tentative-page > .ui-filter-panel { padding: 12px; }
+  :is(.published-page, .tentative-page) .ui-card-stat { min-height: 0; padding: 10px 16px; }
+  :is(.published-page, .tentative-page) > .ui-filter-panel { padding: 12px; }
   .tentative-page > section.ui-card > .flex { padding-block: 8px; }
 }
 @container class-timetable (min-width: 601px) {
   .tentative-actions .ui-control:not(.ui-control-icon) { padding: 4px 6px; min-height: 28px; font-size: 11px; }
+}
+@container class-timetable (min-width: 601px) and (max-width: 1200px) {
+  .published-page .classes-fit-table td:last-child .classes-action-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, 28px);
+    gap: 4px;
+  }
+  .published-page .classes-action-buttons .class-lock-badge { grid-column: 1 / -1; }
 }
