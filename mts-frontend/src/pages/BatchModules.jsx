@@ -501,7 +501,7 @@ function BatchModules() {
   return (
     <Layout>
       <div className="min-h-screen bg-slate-50">
-        <div className="mx-auto w-full max-w-[1600px] p-3 sm:p-5 md:p-6 lg:p-8">
+        <div className="batch-modules-page mx-auto w-full max-w-[1600px] p-3 sm:p-5 md:p-6 lg:p-8">
           <div className="mb-6">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
               <div className="flex items-center gap-3">
@@ -545,7 +545,7 @@ function BatchModules() {
           <ErrorAlert message={error} autoFocus={false} className="mb-5" />
 
         <><FilterPanel><FilterBar pageSize={itemsPerPage} rowOptions={[10, 20, 50, 100, 0]} onPageSizeChange={(size) => { setItemsPerPage(size); setCurrentPage(1) }} search={search} onSearchChange={setSearch} placeholder="Search batch, module, convener, or status..." filters={listFilters} onReset={() => { setSearch(''); resetListFilters() }} /></FilterPanel><Card className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:rounded-2xl">
-        <div className="border-b border-slate-200 p-4 sm:p-5">
+        <div className="border-b border-slate-200 px-4 py-2 sm:px-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-base font-semibold text-slate-800 sm:text-lg">
@@ -559,8 +559,7 @@ function BatchModules() {
           </div>
         </div>
         {loading ? <LoadingPanel /> : (
-          <div className="overflow-x-auto">
-              <Table className="w-full min-w-[1000px] text-left text-sm">
+              <Table stackOnOverflow={false} aria-label="Batch module assignments" className="w-full min-w-[900px] text-left text-sm">
 
                 <thead className="border-b border-slate-200 bg-slate-50">
                   <tr>
@@ -726,7 +725,6 @@ function BatchModules() {
                 </tbody>
 
               </Table>
-          </div>
         )}
         {!loading && totalItems > 0 && (
           <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
