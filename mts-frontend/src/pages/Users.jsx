@@ -328,7 +328,7 @@ export default function Users({ managerOnly = false }) {
   const pagination = usePagination(visibleUsers, JSON.stringify([search, ...listFilters.map((filter) => filter.value)]))
   return (
     <Layout>
-      <div className="min-h-screen bg-gray-50 p-4 sm:p-6"><div className="mx-auto max-w-[1600px] space-y-6">
+      <div className="min-h-screen bg-gray-50 p-4 sm:p-6"><div className="users-page mx-auto max-w-[1600px] space-y-6">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div className="flex min-w-0 items-start gap-3 sm:items-center"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#7A0019]"><Icon name="users" className="h-6 w-6 text-white" /></div><div className="min-w-0"><h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{managerOnly ? 'Timetable managers' : 'User management'}</h1><p className="mt-1 text-sm text-gray-500">{managerOnly ? 'Create timetable manager accounts, manage access, and reset passwords.' : 'Create accounts, manage access, and reset passwords.'}</p></div></div>
           <div className="flex flex-wrap gap-3"><Button type="button" disabled={loading || roles.length === 0} onClick={() => openDialog(null, 'staff')} className={secondaryClass}><Icon name="assign" />Add external user / assign roles</Button><Button type="button" disabled={loading || roles.length === 0} onClick={() => openDialog()} className={primaryClass}><Icon name="plus" />{managerOnly ? addLabel : 'Add user (local login)'}</Button></div>
@@ -339,8 +339,8 @@ export default function Users({ managerOnly = false }) {
           {[{ label: `Total ${accountsLabel}`, count: users.length, color: 'bg-[#7A0019]/10 text-[#7A0019]', icon: 'users' }, { label: `Active ${accountsLabel}`, count: users.filter((item) => item.is_active).length, color: 'bg-green-50 text-green-600', icon: 'check' }, { label: `Disabled ${accountsLabel}`, count: users.filter((item) => !item.is_active).length, color: 'bg-gray-100 text-gray-500', icon: 'disable' }].map((stat) => <Card artwork key={stat.label} className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"><div><p className="text-sm text-gray-500">{stat.label}</p><AnimatedNumber className="mt-1 text-3xl font-bold text-gray-900" value={loading ? '...' : stat.count} /></div><div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.color}`}><Icon name={stat.icon} className="h-6 w-6 text-white" /></div></Card>)}
         </div>
         <><FilterPanel><FilterBar pageSize={pagination.controls.pageSize} onPageSizeChange={pagination.controls.onPageSizeChange} search={search} onSearchChange={setSearch} placeholder="Search name, username, email, role" filters={listFilters} onReset={() => { setSearch(''); resetListFilters() }} /></FilterPanel><Card className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className="flex flex-col justify-between gap-3 border-b border-gray-200 px-5 py-4 sm:flex-row sm:items-center"><div className="min-w-0"><h2 className="font-semibold text-gray-900">{managerOnly ? 'Timetable manager accounts' : 'User accounts'}</h2><p className="mt-1 text-xs text-gray-500">{loading ? 'Loading accounts...' : `${visibleUsers.length} of ${users.length} ${accountsLabel}`}</p></div></div>
-          <div className="overflow-x-auto"><Table className="w-full min-w-[850px] text-left text-sm">
+          <div className="flex flex-col justify-between gap-3 border-b border-gray-200 px-5 py-2 sm:flex-row sm:items-center"><div className="min-w-0"><h2 className="font-semibold text-gray-900">{managerOnly ? 'Timetable manager accounts' : 'User accounts'}</h2><p className="mt-1 text-xs text-gray-500">{loading ? 'Loading accounts...' : `${visibleUsers.length} of ${users.length} ${accountsLabel}`}</p></div></div>
+          <Table stackOnOverflow={false} aria-label={managerOnly ? "Timetable manager accounts" : "User accounts"} className="w-full min-w-[900px] text-left text-sm">
             <thead className="border-b border-gray-200 bg-gray-50"><tr>{['Name', 'Username', 'Email', 'Roles', 'Authentication', 'Status', 'Actions'].map((heading) => <th key={heading} className={`px-5 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500 ${heading === 'Actions' ? 'w-44 text-right' : ''}`}>{heading}</th>)}</tr></thead>
             <tbody className="divide-y divide-gray-100 [&_td]:align-middle">
               {loading ? <tr><td colSpan={7} className="p-6 text-center"><LoadingPanel compact /></td></tr> : visibleUsers.length === 0 ? <tr><td colSpan={7} className="p-6 text-center text-slate-500"><EmptyState>No {accountsLabel} found.</EmptyState></td></tr> : pagination.paginated.map((item) => (
@@ -361,7 +361,7 @@ export default function Users({ managerOnly = false }) {
               ))}
             </tbody>
           </Table>
-            <Pagination {...pagination.controls} /></div>
+            <Pagination {...pagination.controls} />
         </Card></>
         {dialog && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

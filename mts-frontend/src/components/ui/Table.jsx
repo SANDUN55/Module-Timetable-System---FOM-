@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 
-export default function Table({ className = '', children, responsive = true, ...props }) {
+export default function Table({ className = '', children, responsive = true, stackOnOverflow = true, ...props }) {
   const tableRef = useRef(null)
   const regionRef = useRef(null)
 
@@ -36,7 +36,7 @@ export default function Table({ className = '', children, responsive = true, ...
       // Measure the original columns before choosing the layout, so resizing in
       // either direction can restore the table when there is enough space.
       delete table.dataset.layout
-      if (responsive && (width < 640 || table.scrollWidth > width + 1)) table.dataset.layout = 'stacked'
+      if (responsive && (width < 640 || (stackOnOverflow && table.scrollWidth > width + 1))) table.dataset.layout = 'stacked'
     }
     measure()
     const observer = new ResizeObserver(() => {
@@ -44,10 +44,11 @@ export default function Table({ className = '', children, responsive = true, ...
     })
     observer.observe(region)
     return () => observer.disconnect()
-  }, [children, className, responsive])
+  }, [children, className, responsive, stackOnOverflow])
 
-  return <div ref={regionRef} className={`ui-table-region${responsive ? '' : ' overflow-x-auto'}`}
-    role={responsive ? undefined : 'region'} aria-label={responsive ? undefined : props['aria-label'] || 'Scrollable table'} tabIndex={responsive ? undefined : 0}>
+  const scrollable = !responsive || !stackOnOverflow
+  return <div ref={regionRef} className={`ui-table-region${scrollable ? ' overflow-x-auto' : ''}`}
+    role={scrollable ? 'region' : undefined} aria-label={scrollable ? props['aria-label'] || 'Scrollable table' : undefined} tabIndex={scrollable ? 0 : undefined}>
     <table {...props} ref={tableRef} role={props.role || 'table'} className={`ui-data-table ${className}`}>{children}</table>
   </div>
 }

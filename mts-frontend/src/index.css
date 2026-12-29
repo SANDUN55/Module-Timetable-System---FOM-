@@ -398,3 +398,10 @@ input:autofill {
   color: #0f172a !important;
   caret-color: #0f172a;
 }
+
+@media (min-width: 768px) and (max-height: 900px) {
+  .users-page > :not(:last-child) { margin-bottom: 12px; }
+  .users-page .ui-card-stat { min-height: 0; padding: 10px 16px; }
+  .users-page > .ui-filter-panel { padding: 12px; }
+  .users-page .ui-data-table:not([data-layout="stacked"]) :is(th, td) { padding: 10px; }
+}
