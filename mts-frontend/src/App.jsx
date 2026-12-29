@@ -116,7 +116,7 @@ function RoutedPages() {
         <Route path="/representatives" element={<Restricted roles={[1, 2, 4]}><AssignRepresentatives /></Restricted>} />
 
         <Route path="/classes" element={<Restricted roles={CLASS_READ}><Classes /></Restricted>} />
-        <Route path="/reschedule-requests" element={<Restricted roles={[1, 2, 6]}><RescheduleRequests /></Restricted>} />
+        <Route path="/reschedule-requests" element={<Restricted roles={[1, 2, 4, 6]}><RescheduleRequests /></Restricted>} />
         <Route path="/classes/create" element={<Restricted roles={CLASS_CREATE}><CreateClass key={location.search} /></Restricted>} />
         <Route path="/classes/:id/edit" element={<Restricted roles={CLASS_EDIT}><EditClass /></Restricted>} />
         <Route path="/classes/:id/schedule" element={<Restricted roles={ADMIN}><RescheduleClass /></Restricted>} />

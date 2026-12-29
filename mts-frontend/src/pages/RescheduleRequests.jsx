@@ -25,8 +25,9 @@ function Slot({ value, proposed }) {
 export default function RescheduleRequests() {
   const [searchParams, setSearchParams] = useSearchParams()
   const reviewId = Number(searchParams.get('review') || searchParams.get('request')) || null
-  const { hasRole } = useAuth()
-  const admin = hasRole('System Admin', 'Super Admin')
+  const { hasAnyRoleId } = useAuth()
+  const isChair = hasAnyRoleId(4)
+  const canReview = isChair || hasAnyRoleId(1, 2)
   const [requests, setRequests] = useState([])
   const [classes, setClasses] = useState([])
   const [selected, setSelected] = useState('')
@@ -37,8 +38,8 @@ export default function RescheduleRequests() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
-  const [creating, setCreating] = useState(!admin)
-  const [classLoading, setClassLoading] = useState(!admin)
+  const [creating, setCreating] = useState(!canReview)
+  const [classLoading, setClassLoading] = useState(!canReview)
   const [tab, setTab] = useState(searchParams.has('request') ? 'all' : 'pending')
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState(null)
@@ -55,25 +56,25 @@ export default function RescheduleRequests() {
         setRequests(items); setFailed(false)
         const ids = items.filter((item) => ['approved', 'rejected', 'expired'].includes(item.status)).map((item) => item.id)
         const through = Math.max(0, ...items.filter((item) => item.status === 'pending').map((item) => item.id))
-        if ((admin && !through) || (!admin && !ids.length)) return
-        api.post('/reschedule-request-notifications/read', admin ? { through_id: through } : { request_ids: ids }, { silentSuccess: true, timeout: 8000 })
+        if ((canReview && !through) || (!canReview && !ids.length)) return
+        api.post('/reschedule-request-notifications/read', canReview ? { through_id: through } : { request_ids: ids }, { silentSuccess: true, timeout: 8000 })
           .then(() => {
-            window.dispatchEvent(new CustomEvent('reschedule-notifications-read', { detail: { lecturer: !admin, ids, through } }))
+            window.dispatchEvent(new CustomEvent('reschedule-notifications-read', { detail: { lecturer: !canReview, ids, through } }))
           }).catch(() => { /* Reading notifications must not block the request page. */ })
       })
       .catch((err) => { if (!controller.signal.aborted) { setFailed(true); setError(err.response?.data?.message || 'Could not load requests.') } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [retry, setError, admin])
+  }, [retry, setError, canReview])
   useEffect(() => {
-    if (admin) return undefined
+    if (canReview) return undefined
     const controller = new AbortController()
     api.get('/classes', { signal: controller.signal, timeout: 12000 })
       .then((r) => setClasses(r.data.data || []))
       .catch((err) => { if (!controller.signal.aborted) setError(err.response?.data?.message || 'Could not load assigned classes.') })
       .finally(() => { if (!controller.signal.aborted) setClassLoading(false) })
     return () => controller.abort()
-  }, [admin, setError])
+  }, [canReview, setError])
   const openForm = async () => {
     setPageTime(Date.now())
     setCreating(true)
@@ -124,8 +125,8 @@ export default function RescheduleRequests() {
     && [r.class_record?.topic, r.class_record?.batch_module?.module?.name, r.class_record?.batch_module?.module?.phase?.name, r.requester?.name].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   return <Layout><div className="min-h-screen bg-gray-50 p-4 sm:p-6"><div className="mx-auto max-w-6xl space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#7A0019] text-white"><svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18m-13 5h5" /></svg></span><div><h1 className="text-2xl font-bold text-gray-900">Reschedule requests</h1><p className="mt-1 text-sm text-gray-500">{admin ? 'Review proposed class changes.' : 'Request and track class changes.'}</p></div></div>
-      {!admin && <Button variant="primary" disabled={creating || loading || failed} onClick={openForm}>+ New request</Button>}
+      <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#7A0019] text-white"><svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18m-13 5h5" /></svg></span><div><h1 className="text-2xl font-bold text-gray-900">Reschedule requests</h1><p className="mt-1 text-sm text-gray-500">{isChair ? 'Review requests for the modules you chair.' : canReview ? 'Module chairs normally review requests. Intervene only in emergencies or when no chair is available.' : 'Request a change from your module chair and track the decision.'}</p></div></div>
+      {!canReview && <Button variant="primary" disabled={creating || loading || failed} onClick={openForm}>+ New request</Button>}
     </header>
     {creating && <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4"><h2 className="font-semibold text-gray-900">New request</h2><Button size="compact" disabled={busy !== null} onClick={() => setCreating(false)}>Close</Button></div>
@@ -147,11 +148,11 @@ export default function RescheduleRequests() {
       </div>
       {loading ? <div className="p-6"><LoadingPanel /></div> : failed ? <div className="space-y-3 py-12 text-center"><p className="text-sm text-gray-500">Requests could not be loaded.</p><Button onClick={() => { setLoading(true); setRetry((n) => n + 1) }}>Try again</Button></div> : !visible.length ? <div className="px-5 py-14 text-center"><span aria-hidden="true" className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 text-xl text-gray-400">✓</span><h2 className="text-sm font-semibold text-gray-900">{search ? 'No matching requests' : tab === 'pending' ? 'No pending requests' : 'No requests yet'}</h2><p className="mt-1 text-sm text-gray-500">{search ? 'Try another name or class.' : 'Class change requests will appear here.'}</p></div> : <div className="divide-y divide-gray-100">
         {visible.map((r) => <article id={`request-${r.id}`} key={r.id} className={`scroll-mt-24 p-5 ${reviewId === r.id ? 'bg-amber-50/30' : ''}`}>
-          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-medium text-gray-500">{withPhase(r.class_record?.batch_module?.module?.name || 'Class request', r.class_record?.batch_module?.module)}</p><h2 className="mt-1 text-sm font-semibold text-gray-900">{r.class_record?.topic || `Class #${r.class_id}`}</h2><p className="mt-1 text-xs text-gray-400">{r.requester?.name ? `${r.requester.name} · ` : ''}{new Date(r.created_at).toLocaleDateString('en-GB')}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${tones[r.status] || 'bg-gray-50 text-gray-600'}`}>{r.status}</span></div>
+          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-medium text-gray-500">{withPhase(r.class_record?.batch_module?.module?.name || 'Class request', r.class_record?.batch_module?.module)}{r.class_record?.batch_module?.batch?.batch_number && ` ? Batch ${r.class_record.batch_module.batch.batch_number}`}</p><h2 className="mt-1 text-sm font-semibold text-gray-900">{r.class_record?.topic || `Class #${r.class_id}`}</h2><p className="mt-1 text-xs text-gray-400">{r.requester?.name ? `${r.requester.name} · ` : ''}{new Date(r.created_at).toLocaleDateString('en-GB')}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${tones[r.status] || 'bg-gray-50 text-gray-600'}`}>{r.status}</span></div>
           <div className="mt-4 grid grid-cols-2 gap-3"><Slot value={r.original} /><Slot value={r.proposed} proposed /></div>
           <p className="mt-3 whitespace-pre-wrap break-words text-sm text-gray-600">{r.reason}</p>
           {r.review_note && <p className="mt-2 break-words rounded-lg bg-gray-50 p-3 text-sm text-gray-500">Review: {r.review_note}</p>}
-          {admin && r.status === 'pending' && <div className="mt-4">{expanded !== r.id && reviewId !== r.id ? <div className="flex justify-end"><Button size="compact" onClick={() => setExpanded(r.id)}>Review request</Button></div> : <div className="space-y-3 border-t border-gray-100 pt-4">
+          {canReview && r.status === 'pending' && <div className="mt-4">{expanded !== r.id && reviewId !== r.id ? <div className="flex justify-end"><Button size="compact" onClick={() => setExpanded(r.id)}>{isChair ? 'Review request' : 'Emergency review'}</Button></div> : <div className="space-y-3 border-t border-gray-100 pt-4">
             <label className={label}>Review note<textarea rows={2} maxLength={1000} placeholder="Required when rejecting" value={notes[r.id] || ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} className={field} disabled={busy !== null} /></label>
             <div className="flex flex-wrap justify-end gap-2"><Button disabled={busy !== null} onClick={() => { setExpanded(null); setSearchParams({}, { replace: true }) }}>Cancel</Button><Button variant="danger" disabled={busy !== null || !notes[r.id]?.trim()} onClick={() => review(r, 'rejected')}>Reject</Button><Button variant="primary" disabled={busy !== null} onClick={() => review(r, 'approved')}>{busy === r.id ? 'Saving…' : 'Approve change'}</Button></div>
           </div>}</div>}

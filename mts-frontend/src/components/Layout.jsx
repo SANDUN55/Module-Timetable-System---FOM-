@@ -101,7 +101,7 @@ function Layout({ children }) {
         { path: '/classes', label: 'My classes', icon: 'classes' },
         ...(isChair ? [{ path: '/tentative-timetable', label: 'Tentative classes', icon: 'tentative' }] : []),
         ...(isTimetableManager ? [{ path: '/classes/create?type=group', label: 'Add Group Class', icon: 'groupClass' }] : []),
-        ...(isLecturer ? [{ path: '/reschedule-requests', label: 'Reschedule requests', icon: 'reschedule' }] : []),
+        ...(isLecturer || isChair ? [{ path: '/reschedule-requests', label: 'Reschedule requests', icon: 'reschedule' }] : []),
         { path: '/published-classes', label: 'Published classes', icon: 'check' },
       ],
     }] : []),
@@ -144,7 +144,7 @@ function Layout({ children }) {
           </div>
           <span className="hidden h-9 w-px bg-gray-200 xl:block" />
           <RoleSwitcher />
-          {(isAdmin || isLecturer) && <RequestNotifications lecturer={isLecturer && !isAdmin} key={`${user?.id}:${user?.active_role?.id}`} />}
+          {(isAdmin || isChair || isLecturer) && <RequestNotifications lecturer={isLecturer && !isAdmin} key={`${user?.id}:${user?.active_role?.id}`} />}
           <Button as={Link} to="/" className="hidden sm:inline-flex" size="icon" title="Public home" aria-label="Public home"><HeaderIcon name="home" /></Button>
           <div className="mts-header-account flex items-center gap-3" aria-label={`Signed in as ${user?.name || 'University user'}, ${roleName}`}>
           <span aria-hidden="true" className="ui-navbar-avatar hidden sm:inline-flex">{initials}</span>

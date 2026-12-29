@@ -338,7 +338,76 @@ class RbacWorkflowTest extends TestCase
         $this->postJson($url.'/read', ['through_id' => $next->id])->assertUnprocessable();
     }
 
-    public function test_lecturer_rescheduling_requires_admin_approval_and_preserves_the_published_timetable(): void
+    public function test_only_current_module_chair_gets_requests_and_admin_can_intervene(): void
+    {
+        $f = $this->fixture();
+        $chair = $this->user('Module Chair', $f['staff'][1]);
+        $other = $this->user('Module Chair', $f['staff'][3]);
+        $f['assigned']->update(['chair_id' => $chair->staff_id]);
+        $class = $f['classes'][0];
+        $class->update(['class_date' => '2098-06-10']);
+        $payload = ['class_date' => '2098-06-11', 'start_time' => '14:00', 'end_time' => '15:00',
+            'venue' => 'Request room', 'reason' => 'Scheduling conflict'];
+        $url = '/api/reschedule-requests';
+        $bell = '/api/reschedule-request-notifications';
+        $this->actingAs($f['lecturer'], 'sanctum');
+        $id = $this->postJson('/api/classes/'.$class->id.'/reschedule-requests', $payload)->assertCreated()->json('data.id');
+        $review = $url.'/'.$id.'/review';
+
+        $this->actingAs($chair, 'sanctum');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.0.id', $id);
+        $this->getJson($bell)->assertOk()->assertJsonPath('data.unread_count', 1)->assertJsonPath('data.requests.0.id', $id);
+        $this->postJson($bell.'/read', ['through_id' => $id])->assertOk();
+        $this->getJson($bell)->assertJsonPath('data.unread_count', 0);
+
+        $this->actingAs($other, 'sanctum');
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($bell)->assertOk()->assertJsonPath('data.count', 0);
+        $this->postJson($review, ['decision' => 'approved'])->assertForbidden();
+        $this->postJson($review, ['decision' => 'rejected', 'review_note' => 'Wrong module'])->assertForbidden();
+
+        $this->actingAs($f['admin'], 'sanctum');
+        $this->assertNotContains($id, array_column($this->getJson($bell)->assertOk()->json('data.requests'), 'id'));
+        $this->assertContains($id, array_column($this->getJson($url)->assertOk()->json('data'), 'id'));
+        $chair->update(['is_active' => false]);
+        $this->assertContains($id, array_column($this->getJson($bell)->assertOk()->json('data.requests'), 'id'));
+        $chair->update(['is_active' => true]);
+        $f['assigned']->update(['chair_id' => $other->staff_id]);
+        $this->actingAs($chair, 'sanctum');
+        $this->postJson($review, ['decision' => 'approved'])->assertForbidden();
+        $this->actingAs($other, 'sanctum');
+        $this->getJson($bell)->assertJsonPath('data.unread_count', 1);
+        $this->postJson($review, ['decision' => 'approved'])->assertOk();
+        $this->assertDatabaseHas('class_reschedule_requests', ['id' => $id, 'reviewed_by' => $other->id, 'status' => 'approved']);
+
+        $this->actingAs($f['lecturer'], 'sanctum');
+        $this->getJson($bell)->assertJsonPath('data.requests.0.status', 'approved');
+        $payload['class_date'] = '2098-06-12';
+        $id = $this->postJson('/api/classes/'.$class->id.'/reschedule-requests', $payload)->assertCreated()->json('data.id');
+        $this->actingAs($f['admin'], 'sanctum');
+        $this->postJson($url.'/'.$id.'/review', ['decision' => 'rejected', 'review_note' => 'Emergency'])->assertOk();
+        $this->assertDatabaseHas('class_reschedule_requests', ['id' => $id, 'reviewed_by' => $f['admin']->id]);
+    }
+
+    public function test_chair_cannot_review_their_own_lecturer_request(): void
+    {
+        $f = $this->fixture();
+        $user = $f['lecturer'];
+        $chair = Role::firstOrCreate(['name' => 'Module Chair']);
+        $user->syncAccountRoles([$user->role_id, $chair->id]);
+        $f['assigned']->update(['chair_id' => $user->staff_id]);
+        $record = \App\Models\ClassRescheduleRequest::create(['class_id' => $f['classes'][0]->id,
+            'requested_by' => $user->id, 'original' => [], 'proposed' => [], 'reason' => 'Conflict']);
+        $actor = $user->fresh()->withAccessToken(new \Laravel\Sanctum\PersonalAccessToken(['abilities' => ['active-role:'.$chair->id]]));
+        $this->actingAs($actor, 'sanctum');
+        $this->getJson('/api/reschedule-requests')->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson('/api/reschedule-requests/'.$record->id.'/review', ['decision' => 'approved'])->assertForbidden();
+        $this->actingAs($f['admin'], 'sanctum');
+        $alerts = $this->getJson('/api/reschedule-request-notifications')->assertOk();
+        $this->assertContains($record->id, array_column($alerts->json('data.requests'), 'id'));
+    }
+
+    public function test_lecturer_rescheduling_without_a_chair_uses_admin_approval_and_preserves_the_published_timetable(): void
     {
         $f = $this->fixture();
         $class = $f['classes'][0];
