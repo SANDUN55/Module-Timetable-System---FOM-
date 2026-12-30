@@ -211,6 +211,7 @@ function CreateClass() {
                 </option>
               ))}
             </Select>
+            <p className="mt-1 text-xs text-slate-500">Assign at least two active student representatives to the batch module before creating a class.</p>
           </div>
 
           {/* Activity Type */}

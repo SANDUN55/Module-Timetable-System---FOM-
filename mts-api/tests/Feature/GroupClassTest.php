@@ -27,6 +27,8 @@ class GroupClassTest extends TestCase
             $this->actingAs($manager, 'sanctum');
             $this->postJson('/api/classes', $payload)->assertForbidden();
             $bm->update(['co_chair_id' => $staff->id]);
+            $this->postJson('/api/classes', $payload)->assertUnprocessable();
+            $this->assignTestReps($bm);
             $this->postJson('/api/classes', $payload)->assertCreated()->assertJsonCount(2, 'data')->assertJsonPath('data.0.status', 'draft')->assertJsonPath('data.1.topic', 'Shared topic')->assertJsonPath('data.1.venue', 'Room B')->assertJsonCount(1, 'data.0.staff')->assertJsonCount(0, 'data.1.staff');
             $this->actingAs($admin, 'sanctum');
             $count = ClassModel::where('batch_module_id', $bm->id)->count();

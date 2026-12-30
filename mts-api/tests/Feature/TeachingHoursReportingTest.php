@@ -43,7 +43,8 @@ class TeachingHoursReportingTest extends TestCase
         $activity = ActivityType::create(['code' => Str::random(8), 'name' => 'Reporting lecture', 'requires_lecturer' => true, 'is_active' => true]);
         $repUser = $this->account('Batch Representative');
         $rep = BatchRepresentative::create(['batch_id' => $batch->id, 'user_id' => $repUser->id, 'name' => 'Reporter', 'is_active' => true]);
-        return compact('staff', 'second', 'nonLecturer', 'lecturer', 'admin', 'dean', 'system', 'department', 'phase', 'strand', 'module', 'batch', 'assignment', 'activity', 'rep', 'repUser');
+        $otherRep = $this->assignTestRep($assignment);
+        return compact('otherRep', 'staff', 'second', 'nonLecturer', 'lecturer', 'admin', 'dean', 'system', 'department', 'phase', 'strand', 'module', 'batch', 'assignment', 'activity', 'rep', 'repUser');
     }
 
     private function teachingSession(array $f, string $status = 'published', ?bool $held = true, string $start = '09:00', string $end = '10:30'): ClassModel
@@ -52,8 +53,12 @@ class TeachingHoursReportingTest extends TestCase
             'topic' => '=HYPERLINK("https://example.test","unsafe formula")', 'class_date' => '2026-11-03',
             'start_time' => $start, 'end_time' => $end, 'status' => $status]);
         $class->staff()->attach($f['staff']->id);
-        if ($held !== null) ClassAttendanceReport::create(['class_id' => $class->id, 'representative_id' => $f['rep']->id,
-            'reported_by' => $f['repUser']->id, 'was_held' => $held, 'reported_at' => now()]);
+        if ($held !== null) {
+            foreach ([$f['rep'], $f['otherRep']] as $reporter) {
+                ClassAttendanceReport::create(['class_id' => $class->id, 'representative_id' => $reporter->id,
+                    'reported_by' => $reporter->user_id, 'was_held' => $held, 'reported_at' => now()]);
+            }
+        }
         return $class;
     }
 

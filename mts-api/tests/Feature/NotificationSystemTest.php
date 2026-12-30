@@ -340,7 +340,7 @@ class NotificationSystemTest extends TestCase
         $this->assertSame('Held', $logs->first()->payload['variables']['confirmation_result']);
         $this->assertNotEmpty($logs->first()->payload['variables']['confirmed_at']);
         $count = NotificationEventRecord::count();
-        $this->postJson($url, ['was_held' => true, 'note' => 'Class held'])->assertOk();
+        $this->postJson($url, ['was_held' => true, 'note' => 'Class held'])->assertConflict();
         $this->assertSame($count, NotificationEventRecord::count());
     }
 

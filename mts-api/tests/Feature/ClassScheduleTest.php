@@ -32,6 +32,7 @@ class ClassScheduleTest extends TestCase
         $assignment = BatchModule::create(['batch_id' => $batch->id, 'module_id' => $module->id, 'status' => 'draft',
             'chair_id' => $this->actors['Module Chair']->staff_id, 'co_chair_id' => $this->actors['Timetable Manager']->staff_id]);
         $activity = ActivityType::create(['code' => 'S-'.Str::random(8), 'name' => 'Schedule activity', 'is_active' => true]);
+        $this->assignTestReps($assignment);
         $this->payload = ['batch_module_id' => $assignment->id, 'activity_type_id' => $activity->id,
             'topic' => 'Original topic', 'class_date' => '2026-10-29', 'start_time' => '11:00', 'end_time' => '12:00'];
         $this->actingAs($this->actors['System Admin'], 'sanctum');

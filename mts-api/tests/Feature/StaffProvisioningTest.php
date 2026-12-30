@@ -67,6 +67,7 @@ class StaffProvisioningTest extends TestCase
         $this->postJson("/api/batch-modules/$id/managers", ['manager_ids' => [$ids[1], $ids[8]]])->assertOk();
         $this->assertSame([5], RolePolicy::roleIds(User::whereStaffId($ids[8])->sole()));
         $activity = ActivityType::create(['code' => 'DIR', 'name' => 'Session', 'is_active' => true]);
+        $this->assignTestReps(BatchModule::findOrFail($id));
         $class = $this->postJson('/api/classes', ['batch_module_id' => $id, 'activity_type_id' => $activity->id,
             'topic' => 'Teaching', 'class_date' => '2098-06-04', 'start_time' => '08:00', 'end_time' => '09:00',
             'venue' => 'Room', 'staff_ids' => [$ids[8]]])->assertCreated()->json('data.id');

@@ -22,8 +22,13 @@ class ClassAttendanceController extends Controller
             abort_unless(in_array($locked->status, ['published', 'conducted'], true) && $locked->attendanceEndsAt()?->lte(now()), 422, 'You can report attendance only after the class has finished.');
             $rep = BatchRepresentative::where('user_id', $request->user()->id)->where('is_active', true)
                 ->whereHas('batchModules', fn ($module) => $module->where('batch_module.id', $locked->batch_module_id))->firstOrFail();
-            return ClassAttendanceReport::updateOrCreate(['class_id' => $locked->id, 'representative_id' => $rep->id],
-                ['reported_by' => $request->user()->id, 'was_held' => $data['was_held'], 'note' => $data['note'] ?? null, 'reported_at' => now()]);
+            abort_if($locked->attendanceReports()
+                ->where(fn ($query) => $query->where('reported_by', $request->user()->id)->orWhere('representative_id', $rep->id))
+                ->exists(), 409, 'You already confirmed this class. Your response cannot be changed.');
+
+            return ClassAttendanceReport::create([
+                'class_id' => $locked->id, 'representative_id' => $rep->id,
+                'reported_by' => $request->user()->id, 'was_held' => $data['was_held'], 'note' => $data['note'] ?? null, 'reported_at' => now()]);
         });
         return response()->json(['success' => true, 'message' => 'Class attendance confirmation saved.', 'data' => $report]);
     }

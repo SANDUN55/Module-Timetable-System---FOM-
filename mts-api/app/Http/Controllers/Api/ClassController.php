@@ -58,7 +58,7 @@ class ClassController extends Controller
             ->get();
 
         $classes->each(function ($class) use ($user) {
-            $class->setAttribute('can_report_attendance', $user->hasRole('Batch Representative')
+            $class->setAttribute('can_report_attendance', $class->attendanceReports->isEmpty() && $user->hasRole('Batch Representative')
                 && $class->batchModule->representatives()->where('user_id', $user->id)->where('batch_representatives.is_active', true)->exists()
                 && in_array($class->status, ['published', 'conducted'], true) && $class->attendanceEndsAt()?->lte(now()));
             $class->setAttribute('attendance_report', $class->attendanceReports->first());
@@ -118,6 +118,15 @@ class ClassController extends Controller
         }
         if (! RolePolicy::isAdmin($user) && ! $user->hasRole('Timetable Manager')) {
             return response()->json(['success' => false, 'message' => 'You cannot create classes.'], 403);
+        }
+
+        $repCount = $batchModule->representatives()
+            ->where('batch_representatives.is_active', true)
+            ->whereHas('user', fn ($user) => $user->where('is_active', true))
+            ->distinct()->count('batch_representatives.user_id');
+        if ($repCount < 2) {
+            return response()->json(['success' => false,
+                'message' => 'Assign at least two active student representatives to this batch module before creating a class.'], 422);
         }
 
         $validated['status'] = 'draft';

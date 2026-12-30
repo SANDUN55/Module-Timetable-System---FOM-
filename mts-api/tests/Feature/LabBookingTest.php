@@ -62,6 +62,7 @@ class LabBookingTest extends TestCase
         $batch = Batch::create(['code' => 'LABTEST', 'batch_number' => 200, 'academic_year' => '2098', 'current_year' => 1]);
         $module = Module::create(['code' => 'LABTEST', 'name' => 'Laboratory module']);
         $bm = BatchModule::create(['batch_id' => $batch->id, 'module_id' => $module->id, 'status' => 'draft']);
+        $this->assignTestReps($bm);
         $activity = ActivityType::create(['code' => 'LABTEST', 'name' => 'Practical', 'is_active' => true]);
         $this->payload = ['batch_module_id' => $bm->id, 'activity_type_id' => $activity->id, 'topic' => 'Private teaching topic',
             'class_date' => '2098-06-10', 'start_time' => '09:00', 'end_time' => '10:00', 'laboratory_id' => 2];
@@ -115,6 +116,7 @@ class LabBookingTest extends TestCase
         $assignment->update(['chair_id' => $editors[0]->staff_id, 'co_chair_id' => $editors[1]->staff_id, 'second_manager_id' => $editors[2]->staff_id]);
         $otherModule = Module::create(['code' => 'LABOTHER', 'name' => 'Other laboratory module']);
         $otherAssignment = BatchModule::create(['batch_id' => $assignment->batch_id, 'module_id' => $otherModule->id, 'status' => 'draft']);
+        $this->assignTestReps($otherAssignment);
         $otherId = $this->create(['batch_module_id' => $otherAssignment->id, 'laboratory_id' => 3]);
         $url = '/api/laboratories/available?'.http_build_query([
             'class_date' => $this->payload['class_date'], 'start_time' => '09:00', 'end_time' => '10:00', 'exclude_class_id' => $otherId,
@@ -356,6 +358,7 @@ class LabBookingTest extends TestCase
         $module = Module::create(['code' => 'CASCADE', 'name' => 'Cascade test module']);
         $bm = BatchModule::create(['module_id' => $module->id,
             'batch_id' => BatchModule::find($this->payload['batch_module_id'])->batch_id, 'status' => 'draft']);
+        $this->assignTestReps($bm);
         $other = $this->create(['batch_module_id' => $bm->id, 'laboratory_id' => 3]);
         $moduleId = $module->id;
         $this->deleteJson('/api/modules/'.$moduleId)->assertOk();
@@ -616,6 +619,7 @@ class LabBookingTest extends TestCase
         $batch = Batch::create(['code' => Str::random(8), 'academic_year' => '2098', 'current_year' => 1]);
         $module = BatchModule::create(['batch_id' => $batch->id,
             'module_id' => BatchModule::findOrFail($this->payload['batch_module_id'])->module_id, 'status' => 'draft']);
+        $this->assignTestReps($module);
         $other = $this->create(['batch_module_id' => $module->id, 'class_date' => '2098-06-11', 'start_time' => '11:00', 'end_time' => '12:00']);
         $reservations = $this->reservations()->orderBy('id')->get()->map(fn ($row) => (array) $row)->all();
         $this->postJson('/api/classes/'.$id.'/reschedule', ['class_date' => '2098-06-11', 'start_time' => '11:00',
@@ -635,6 +639,7 @@ class LabBookingTest extends TestCase
                 $batch = Batch::create(['code' => Str::random(8), 'academic_year' => '2098', 'current_year' => 1]);
                 $assignmentId = BatchModule::create(['batch_id' => $batch->id,
                     'module_id' => BatchModule::findOrFail($assignmentId)->module_id, 'status' => 'draft'])->id;
+                $this->assignTestReps(BatchModule::findOrFail($assignmentId));
             }
             $second = $this->create(['laboratory_id' => null, 'batch_module_id' => $assignmentId, 'class_date' => '2098-06-12']);
             if ($resource === 'lecturer') {

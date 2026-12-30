@@ -238,6 +238,8 @@ class OtherProgrammeTeachingTest extends TestCase
         $class->staff()->attach($f['staff']->id);
         $repUser = $this->account(7);
         $rep = BatchRepresentative::create(['batch_id' => $batch->id, 'user_id' => $repUser->id, 'name' => 'Reporter', 'is_active' => true]);
+        $other = $this->assignTestRep($assignment);
+        ClassAttendanceReport::create(['class_id' => $class->id, 'representative_id' => $other->id, 'reported_by' => $other->user_id, 'was_held' => true, 'reported_at' => now()]);
         ClassAttendanceReport::create(['class_id' => $class->id, 'representative_id' => $rep->id, 'reported_by' => $repUser->id, 'was_held' => true, 'reported_at' => now()]);
         return $class;
     }

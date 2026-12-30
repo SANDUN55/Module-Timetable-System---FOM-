@@ -109,6 +109,7 @@ class CentralUserWorkflowTest extends TestCase
             $bm = BatchModule::create(['batch_id' => $this->batch()->id, 'module_id' => $module->id, 'status' => 'draft']);
             $this->patchJson('/api/batch-modules/'.$bm->id, ['chair_id' => $staffId])->assertOk();
             $this->postJson('/api/batch-modules/'.$bm->id.'/managers', ['manager_ids' => [$staffId]])->assertOk();
+            $this->assignTestReps($bm);
             $activity = ActivityType::create(['code' => 'P-'.Str::random(8), 'name' => 'Picker lecture']);
             $this->postJson('/api/classes', ['batch_module_id' => $bm->id, 'activity_type_id' => $activity->id,
                 'topic' => 'Picker regression session', 'class_date' => '2098-06-10', 'start_time' => '09:00', 'end_time' => '10:00', 'staff_ids' => [$staffId]])->assertCreated();
@@ -190,6 +191,7 @@ class CentralUserWorkflowTest extends TestCase
         $this->postJson('/api/classes', $class)->assertUnprocessable()->assertJsonValidationErrors('staff_ids.0');
         $this->postJson('/api/batch-modules/'.$bm->id.'/managers', ['manager_ids' => [$staff->id]])->assertUnprocessable();
         $user = $this->user(6, $staff);
+        $this->assignTestReps($bm);
         $this->postJson('/api/classes', $class)->assertCreated();
         $this->postJson('/api/batch-modules/'.$bm->id.'/managers', ['manager_ids' => [$staff->id]])->assertUnprocessable();
         $this->patchJson('/api/batch-modules/'.$bm->id, ['chair_id' => $staff->id])->assertUnprocessable();

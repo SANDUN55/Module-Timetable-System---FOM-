@@ -119,7 +119,7 @@ class TeachingHoursReport
                 ->whereBetween('class_date', [$from, $to]);
             $this->academicFilters($query, $filters, 'batchModule.module', 'batchModule.batch');
             if (! empty($filters['activity_type_id'])) $query->where('activity_type_id', $filters['activity_type_id']);
-            $query->with(['staff.department', 'batchModule' => fn ($q) => $q->without(['coChair', 'secondManager']), 'batchModule.module', 'batchModule.batch', 'attendanceReports:id,class_id,was_held']);
+            $query->with(['staff.department', 'batchModule' => fn ($q) => $q->without(['coChair', 'secondManager']), 'batchModule.module', 'batchModule.batch', 'attendanceReports:id,class_id,reported_by,was_held']);
             foreach ($query->lazyById(250, 'classes.id', 'id') as $class) {
                 if (! $class->class_date || ! $class->start_time || ! $class->end_time) continue;
                 $day = $class->class_date->format('Y-m-d');
@@ -127,8 +127,16 @@ class TeachingHoursReport
                 $ends = CarbonImmutable::parse($day.' '.$class->end_time, config('timetable.timezone'));
                 $minutes = intdiv($ends->getTimestamp() - $starts->getTimestamp(), 60);
                 if ($minutes <= 0) continue;
-                $reports = $class->attendanceReports;
-                $state = $ends->gt($now) ? 'upcoming' : ($reports->isEmpty() ? 'pending' : ($reports->pluck('was_held')->unique()->count() > 1 ? 'disputed' : ($reports->first()->was_held ? 'held' : 'not_held')));
+                $reports = $class->attendanceReports->unique('reported_by');
+                $held = $reports->where('was_held', true)->count();
+                $notHeld = $reports->count() - $held;
+                $state = match (true) {
+                    $ends->gt($now) => 'upcoming',
+                    $held >= 2 => 'held',
+                    $notHeld >= 2 => 'not_held',
+                    $held === 1 && $notHeld === 1 => 'disputed',
+                    default => 'pending',
+                };
                 foreach ($class->staff as $staff) {
                     if ($this->selfOnly($user) && (int) $staff->id !== (int) $user->staff_id) continue;
                     $info = $this->staffInfo($staff);

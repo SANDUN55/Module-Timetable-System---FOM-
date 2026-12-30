@@ -60,7 +60,7 @@ class RbacWorkflowTest extends TestCase
             $class->staff()->attach($f['staff'][2]->id);
             return $class;
         };
-        $notHeld = $make('11:00', '12:00'); $report($notHeld, false);
+        $notHeld = $make('11:00', '12:00'); $report($notHeld, false); $report($notHeld, false, true);
         $make('12:00', '13:00');
         $disputed = $make('13:00', '14:00'); $report($disputed, true); $report($disputed, false, true);
         $future = $make('09:00', '10:00', '2026-10-13'); $report($future, true);
@@ -80,27 +80,33 @@ class RbacWorkflowTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonPath('data.summary.held_minutes', 150)->assertJsonPath('data.summary.disputed_minutes', 0);
     }
 
-    public function test_representative_confirmation_immediately_changes_the_lecturers_completed_hours(): void
+    public function test_two_distinct_held_confirmations_credit_hours_once(): void
     {
         $f = $this->fixture();
         $this->travelTo(Carbon::parse('2026-10-12 11:00:00', 'Asia/Colombo'));
         $url = '/api/classes/'.$f['classes'][0]->id.'/attendance';
         $this->actingAs($f['repUser'], 'sanctum');
         $this->postJson($url, ['was_held' => true])->assertOk();
-        $this->actingAs($f['lecturer'], 'sanctum');
-        $this->getJson('/api/lecturer-hours')->assertOk()->assertJsonPath('data.summary.held_minutes', 120);
-        $this->actingAs($f['repUser'], 'sanctum');
-        $this->postJson($url, ['was_held' => false])->assertOk();
+        $this->postJson($url, ['was_held' => false])->assertConflict();
         $this->actingAs($f['lecturer'], 'sanctum');
         $this->getJson('/api/lecturer-hours')->assertOk()->assertJsonPath('data.summary.held_minutes', 0)
-            ->assertJsonPath('data.summary.not_held_minutes', 120);
+            ->assertJsonPath('data.summary.pending_minutes', 120);
+        foreach ([true, false, false] as $held) {
+            $this->actingAs($this->assignTestRep($f['assigned'])->user, 'sanctum');
+            $this->postJson($url, ['was_held' => $held])->assertOk();
+            $this->actingAs($f['lecturer'], 'sanctum');
+            $this->getJson('/api/lecturer-hours')->assertOk()->assertJsonPath('data.summary.held_minutes', 120);
+        }
     }
 
     public function test_hours_summary_is_scoped_to_chair_modules_and_restricted_to_authorized_roles(): void
     {
         $f = $this->fixture();
         $this->travelTo(Carbon::parse('2026-10-12 18:00:00', 'Asia/Colombo'));
+        $other = $this->assignTestRep($f['assigned']);
         foreach ([$f['classes'][0], $f['classes'][3]] as $class) {
+            \App\Models\ClassAttendanceReport::create(['class_id' => $class->id, 'representative_id' => $other->id,
+                'reported_by' => $other->user_id, 'was_held' => true, 'reported_at' => now()]);
             \App\Models\ClassAttendanceReport::create(['class_id' => $class->id, 'representative_id' => $f['rep']->id,
                 'reported_by' => $f['repUser']->id, 'was_held' => true, 'reported_at' => now()]);
         }
@@ -656,6 +662,7 @@ class RbacWorkflowTest extends TestCase
         $this->getJson('/api/classes/' . $f['classes'][4]->id)->assertForbidden();
         $this->getJson('/api/batch-modules')->assertOk()->assertJsonCount(1, 'data');
         $this->getJson('/api/classes?batch_module_id=' . $f['otherBatchModule']->id)->assertOk()->assertJsonCount(0, 'data');
+        $this->assignTestReps($f['unassigned']);
         $this->postJson('/api/classes', ['batch_module_id' => $f['unassigned']->id, 'activity_type_id' => $f['activity']->id,
             'topic' => 'Managed class', 'class_date' => '2026-10-20', 'start_time' => '09:00', 'end_time' => '10:00'])->assertCreated();
         $this->postJson('/api/classes', ['batch_module_id' => $f['assigned']->id, 'activity_type_id' => $f['activity']->id, 'topic' => 'Unassigned class'])->assertForbidden();
@@ -671,6 +678,8 @@ class RbacWorkflowTest extends TestCase
             'class_date' => '2026-10-13', 'start_time' => '09:00', 'end_time' => '10:00',
             'staff_ids' => [$f['staff'][2]->id], 'status' => 'published',
         ];
+        $this->postJson('/api/classes', $payload)->assertUnprocessable();
+        $this->assignTestRep($f['assigned']);
         $this->postJson('/api/classes', $payload)->assertCreated()->assertJsonPath('data.status', 'draft')->assertJsonPath('data.created_by', $f['manager']->id);
         $this->postJson('/api/classes', [...$payload, 'batch_module_id' => $f['unassigned']->id])->assertForbidden();
         $url = '/api/classes/' . $f['classes'][0]->id;
@@ -874,7 +883,7 @@ class RbacWorkflowTest extends TestCase
         $this->assertDatabaseMissing('class_attendance_reports', ['class_id' => $f['classes'][0]->id]);
         $this->travelTo(Carbon::parse('2026-10-12 11:00:00', 'Asia/Colombo'));
         $this->postJson($url, ['was_held' => false, 'note' => 'Class did not take place'])->assertOk()->assertJsonPath('data.was_held', false);
-        $this->postJson($url, ['was_held' => true])->assertOk()->assertJsonPath('data.was_held', true);
+        $this->postJson($url, ['was_held' => true])->assertConflict();
         $this->assertSame(1, DB::table('class_attendance_reports')->where('class_id', $f['classes'][0]->id)->count());
         $this->assertSame('published', $f['classes'][0]->fresh()->status);
         foreach ([2, 3] as $index) {
